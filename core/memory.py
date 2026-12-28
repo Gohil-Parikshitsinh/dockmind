@@ -88,6 +88,18 @@ VEHICLE_CLASSES = {
 }
 PERSON_IDENTITY_KEYS = ("clothing", "color")  # attrs specific enough to re-ID a person
 
+# FIX-1 (see module docstring "People" bullet): `data/parser.py` also emits a
+# `role`/`status` pair of identity *signals* that PERSON_IDENTITY_KEYS doesn't
+# cover (they aren't a physical descriptor like clothing/color, but they ARE
+# evidence of who the detection is/isn't). A sighting is a "positive" signal
+# ("this is the known/authorised person") when it carries `role="guard"` or
+# `status="known"`; it's a "negative" signal ("this is explicitly NOT a known
+# person") when it carries `status="unknown"` (parser's marker for
+# "unidentified"/"unmarked"/"unknown" wording). These are used only to VETO a
+# `_match_person_by_zone()` fallback merge when they actively disagree --
+# never to force a merge by themselves (so two unrelated guard sightings
+# still only merge via the normal zone+time window, exactly as before).
+
 _SITE_YAML_DEFAULT = Path(__file__).resolve().parents[1] / "shared" / "site.yaml"
 
 
@@ -137,6 +149,55 @@ def canonical_signature(cls: ObjectClass, attributes: dict[str, str] | None) -> 
         return "person|unknown"
 
     return f"{cls.value}|unspecified"
+
+
+def _person_identity_signal_conflict(
+    new_attrs: dict[str, str], cand_attrs: dict[str, str], cand_status: EntityStatus
+) -> bool:
+    """True iff this sighting's `new_attrs` should veto a zone+time-fallback
+    merge into a candidate entity with stored attrs `cand_attrs` and current
+    `cand_status`. Two rules (see `PERSON_IDENTITY_KEYS`'s FIX-1 comment
+    above for exactly what counts as "positive"/"negative"):
+
+    * Rule A (symmetric, explicit contradiction) -- `new_attrs` and
+      `cand_attrs` make opposite explicit identity claims (one says
+      role=guard/status=known, the other says status=unknown): e.g. an
+      "unidentified person" sighting must never merge with a guard entity,
+      and a guard sighting must never merge with an "unidentified person"
+      entity.
+    * Rule B (asymmetric, absorption guard) -- `cand_status` is already
+      `authorised`/`known` (a strong, previously-established identity) but
+      `new_attrs` carries no matching positive signal at all (not even a
+      neutral "no info" sighting, e.g. a plain "a person climbs through a
+      gap..." with zero attrs) -- this sighting must not silently extend
+      that already-established identity. The reverse is intentionally
+      allowed (a positive sighting zone-linking onto a plain, not-yet-
+      identified entity still promotes it, via `_assign_status()`, exactly
+      as documented in this module's docstring) -- only an entity that
+      ALREADY carries a strong identity is protected from absorbing weaker
+      evidence.
+
+    Two sightings carrying the *same* signal (e.g. two "unidentified
+    person" sightings, or two guard sightings) never conflict under either
+    rule, so the existing loitering-person re-ID case is unaffected. Never
+    raises on odd input."""
+    try:
+        new_attrs = dict(new_attrs or {})
+        cand_attrs = dict(cand_attrs or {})
+    except Exception:
+        return False
+
+    def _positive(a: dict[str, str]) -> bool:
+        return a.get("role") == "guard" or a.get("status") == "known"
+
+    def _negative(a: dict[str, str]) -> bool:
+        return a.get("status") == "unknown"
+
+    if (_positive(new_attrs) and _negative(cand_attrs)) or (_negative(new_attrs) and _positive(cand_attrs)):
+        return True
+    if cand_status in (EntityStatus.authorised, EntityStatus.known) and not _positive(new_attrs):
+        return True
+    return False
 
 
 def display_name(cls: ObjectClass, attributes: dict[str, str] | None) -> str:
@@ -305,11 +366,23 @@ class EntityStore:
         if ident:
             match_id = self._match_person_by_attrs(ident)
             if match_id:
+                self._enrich_person_attrs(match_id, attrs)
                 return self._entities[match_id], False
-        match_id = self._match_person_by_zone(zone_id, ts)
+        match_id = self._match_person_by_zone(zone_id, ts, attrs)
         if match_id:
+            self._enrich_person_attrs(match_id, attrs)
             return self._entities[match_id], False
         return self._create_entity(cls, attrs, ts), True
+
+    def _enrich_person_attrs(self, entity_id: str, attrs: dict[str, str]) -> None:
+        """Merge newly-seen attribute keys (e.g. a `role`/`status` signal a
+        prior sighting of this same entity didn't carry) into the entity's
+        stored attrs, same spirit as `_resolve_vehicle()`'s enrichment --
+        existing keys are never overwritten (`setdefault`), so a later
+        sighting can't quietly erase an earlier identity signal."""
+        cand = self._attrs.setdefault(entity_id, {})
+        for k, v in attrs.items():
+            cand.setdefault(k, v)
 
     def _match_person_by_attrs(self, ident: dict[str, str]) -> str | None:
         best_id = None
@@ -326,9 +399,18 @@ class EntityStore:
                 best_id, best_last_seen = eid, ent.last_seen
         return best_id
 
-    def _match_person_by_zone(self, zone_id: str | None, ts: datetime) -> str | None:
+    def _match_person_by_zone(self, zone_id: str | None, ts: datetime, attrs: dict[str, str] | None = None) -> str | None:
+        """Time+zone re-ID fallback for attribute-less (or non-matching)
+        person sightings. FIX-1: also rejects any candidate whose stored
+        attrs actively *contradict* this sighting's `role`/`status` identity
+        signal (see `_person_identity_signal_conflict()`) -- e.g. a
+        `status="unknown"` sighting must never be merged into a candidate
+        entity established as the guard (`role="guard"`), or vice versa --
+        so this coarse zone+time heuristic only ever links sightings that
+        don't actively disagree about who they are."""
         if zone_id is None:
             return None
+        attrs = attrs or {}
         window = timedelta(minutes=PERSON_ZONE_LINK_WINDOW_MIN)
         best_id = None
         best_last_seen: datetime | None = None
@@ -340,6 +422,8 @@ class EntityStore:
                 continue
             delta = ts - state["last_ts"]
             if delta < timedelta(0) or delta > window:
+                continue
+            if _person_identity_signal_conflict(attrs, self._attrs.get(eid, {}), ent.status):
                 continue
             if best_id is None or state["last_ts"] > best_last_seen:
                 best_id, best_last_seen = eid, state["last_ts"]
