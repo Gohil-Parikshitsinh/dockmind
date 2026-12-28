@@ -32,7 +32,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P4-8 | Pattern-of-life baseline | sde-agent | Could | P3-5 | TODO | |
 | P5-1 | REST endpoints + status endpoint + startup seed | sde-fullstack | Must | P3-5 | DONE | fdf7a38 |
 | P5-2 | Live replay + SSE | sde-fullstack | Should | P5-1 | TODO | |
-| P5-3 | Wire dashboard to real API | sde-fullstack | Must | P5-1 | IN_PROGRESS | wave 6 |
+| P5-3 | Wire dashboard to real API | sde-fullstack | Must | P5-1 | DONE | 1bbb7e1 |
 | P5-4 | Deploy readiness + smoke test | sde-fullstack | Must | P5-1 | DONE | c1b40e4 |
 | P6-1 | Metrics harness | sde-eval | Must | P3-5 | DONE | f01d965 |
 | DATA-1 | Backfill `expected_alert_rule` in day1.yaml ground_truth (currently all null, makes alert precision=0.0 misleading) | sde-core | Must | P6-1 | DONE | de9d5ef |

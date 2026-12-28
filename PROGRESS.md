@@ -443,3 +443,21 @@ not a known bug.
   `GroundTruth` is explicitly eval/test-only per SCHEMA.md's own comment, the gap is small and fully
   understood/documented, and changing a frozen schema this late for one cosmetic eval point isn't worth
   the review/regression risk. Recorded for the human in case they disagree.
+- P5-3 (wire dashboard, `ui/api.js`+`ui/app.js`+`ui/index.html`) — DONE — commit 1bbb7e1. TL started a
+  real uvicorn server and curled every endpoint to cross-check field names against what the JS reads;
+  found and fixed (small, ≤10-line, noted) a real bug: `renderMetricsChart()` and the metrics footer
+  read mock-only key names (`counts_by_severity`/`frames_total`/etc.) that don't match the real
+  `/api/metrics` shape P6-1 produces (`counts.alerts_by_severity`/`counts.frames`/etc.) — would have
+  thrown and silently broken the Map panel too. Fixed to check the real shape first, fall back to the
+  mock shape; re-verified against both real `eval/results.json` and the mock file. Confirmed
+  `node --check` passes (Node v22.24.0), route-coverage test is non-vacuous (comment-stripping edge
+  case independently verified), and no visual redesign occurred.
+
+**PHASE 5 COMPLETE** (P5-1, P5-3, P5-4 all DONE). Smoke test passes locally. `pytest -q` → 255 passed.
+
+**Manual-check list for the human (from P5-3's review, pass through as-is):**
+1. header summary banner + source · 2. Replay day button graceful 501 · 3. live alert feed + evidence
+chips + Ack · 4. Review queue Confirm/Dismiss persisting via real DB write · 5. Timeline search ·
+6. Entities table · 7. Logs exact-format lines · 8. Metrics placeholder-or-real · 9. Map placeholder
+note · 10. Ask tab graceful 501 · 11. Draft-a-rule graceful 501 · 12. offline/mock fallback ·
+13. footer text update
