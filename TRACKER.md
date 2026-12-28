@@ -24,7 +24,8 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P3-6 | Core scenario tests | sde-core | Must | P3-5, FIX-1 | DONE | 5f5737b |
 | P4-1 | LLM provider chain + cache + fallback | sde-agent | Should | – | DONE | 799c862 |
 | P4-2 | Agent tools | sde-agent | Should | P3-5 | DONE | f875bd4 |
-| P4-3 | Summaries (one-sentence + hourly) | sde-agent | Should | P4-1, P4-2 | IN_PROGRESS | wave 8 |
+| P4-3 | Summaries (one-sentence + hourly) | sde-agent | Should | P4-1, P4-2 | DONE | 7077482 |
+| WIRE-2 | Wire `agent/tools.py::get_summary()` to call the real `agent.summary.one_sentence_summary()` (currently a placeholder synthesizing text from raw counts) + simplify `api/routes.py`'s now-redundant reshaping | sde-agent | Could | P4-3 | TODO | found by TL during P4-3 review; cross-cutting (tools.py+tests, routes.py+tests), lower priority than WIRE-1 |
 | P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | DONE | dc6e138 |
 | P4-5 | Recommendations | sde-agent | Should | P3-3 | DONE | e593a69 |
 | P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | TODO | |

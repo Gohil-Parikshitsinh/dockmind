@@ -532,3 +532,18 @@ Full suite (clean serial run): 288 passed.
   that would currently show "not available yet." TL judges this low-risk, high-value, squarely within
   `api/routes.py`'s existing ownership — recommends doing it before P6-4 locks in report
   screenshots/claims.
+- P4-3 (summaries, `agent/summary.py`) — DONE — commit 7077482. TL independently re-ran
+  `one_sentence_summary()` against a fresh DB and got the exact same sentence verbatim; independently
+  computed the real visit-count/alert-count numbers via `agent.tools` and matched the sentence's
+  clauses; read the hour→day composition code directly (not just the test name) to confirm it genuinely
+  sums already-computed hour totals rather than re-querying; read the live-rephrase number-preservation
+  logic directly (HH:MM pairs as one atomic token, rejects any dropped/mismatched number).
+  **Declined the SDE's offered `get_summary()` wiring fix** after investigating: `api/routes.py`'s
+  `/api/summary` endpoint already independently reshapes the placeholder into the correct `{text,
+  source}` API contract, and swapping the placeholder's internals would require touching 4 files across
+  2 owned areas (`agent/tools.py`+its tests, `api/routes.py`+its tests) — judged NOT a small ≤10-line
+  fix. Filed as **WIRE-2** (Could, lower priority than WIRE-1): wire `get_summary()` to call the real
+  `one_sentence_summary()` so the dashboard's summary banner shows the nicer generated sentence instead
+  of counts-synthesized placeholder text.
+
+**Wave 8 complete:** TESTFIX-1, P4-3, P6-3 all DONE. `pytest -q` → 346 passed.
