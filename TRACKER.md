@@ -36,7 +36,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P5-4 | Deploy readiness + smoke test | sde-fullstack | Must | P5-1 | DONE | c1b40e4 |
 | P6-1 | Metrics harness | sde-eval | Must | P3-5 | DONE | f01d965 |
 | DATA-1 | Backfill `expected_alert_rule` in day1.yaml ground_truth (currently all null, makes alert precision=0.0 misleading) | sde-core | Must | P6-1 | DONE | de9d5ef |
-| TESTFIX-1 | `test_cli_writes_valid_json_and_markdown` overwrites tracked `eval/ablation.json`/`.md` on every test run (spurious dirty working tree) | sde-eval | Should | P6-2 | IN_PROGRESS | found by PM/TL during P4-4 review |
+| TESTFIX-1 | `test_cli_writes_valid_json_and_markdown` overwrites tracked `eval/ablation.json`/`.md` on every test run (spurious dirty working tree) | sde-eval | Should | P6-2 | DONE | 50f3de9 |
 | P6-2 | Ablation study | sde-eval | Should | P6-1 | DONE | f5418a2 |
 | P6-3 | E2E + Q&A eval | sde-eval | Should | P4-4, P5-1 | IN_PROGRESS | wave 8 (sde-eval already has TESTFIX-1 in flight on a non-overlapping file) |
 | P6-4 | Report draft | PM | Should | P6-1 | TODO | |

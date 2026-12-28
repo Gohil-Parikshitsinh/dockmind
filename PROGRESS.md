@@ -510,3 +510,11 @@ Full suite (clean serial run): 288 passed.
   (`git checkout --`) and filed a fast-follow to make that one CLI test write to a temp location instead.
 
 **Wave 7 complete:** P4-4, P5-2, P6-2 all DONE. `pytest -q` → 288 passed.
+
+## Wave 8
+- TESTFIX-1 (ablation CLI test isolation) — DONE — commit 50f3de9. TL independently confirmed
+  `eval/ablation.json`/`.md` have zero diff from the committed f5418a2 state, confirmed the env-var
+  override defaults to byte-identical real behavior when unset, confirmed the test still genuinely
+  invokes the CLI as a subprocess (not weakened to a direct function call), and independently re-ran
+  the test twice with md5sum checks confirming the tracked files stay untouched both times. Full suite:
+  288 passed. Working tree fully clean.
