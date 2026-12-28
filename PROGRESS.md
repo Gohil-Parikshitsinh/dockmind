@@ -361,3 +361,14 @@ sequenced strictly before P3-6. P3-6 TRACKER dep updated to `P3-5, FIX-1`.
   not affect already-approved P4-2 (reads `detections.cls`, not `entity_id`); WILL block P6-1's planned
   "entity re-ID accuracy" metric, which day1.yaml's `GroundTruth.expected_entity` rows (frames 37/52,
   VEH-001) are meant to feed. Sequencing FIX-2 before P6-1.
+- FIX-2 (pipeline entity_id backfill ordering, `core/pipeline.py`) — DONE — commit 066b86f. TL
+  independently re-ran the scenario into 2 fresh temp DBs: 84/84 resolved detections now have non-null
+  `entity_id` (was 0/84). Re-confirmed determinism, injection-frame handling, crash isolation,
+  streaming-hook order, and the FIX-1 dedup filter all still hold after the reorder.
+  **Design note for P6-1's eval brief:** `day1.yaml`'s `GroundTruth.expected_entity` labels (e.g.
+  `"VEH-001"` for the recurring blue Ford F150) are scenario-author shorthand, NOT literal predictions
+  of the system's real sequential entity ids — the real pipeline correctly re-identifies both F150
+  sightings as the SAME entity, but assigns it `VEH-012` (36 vehicle entities exist by day's end, 11
+  created earlier). P6-1's entity re-ID accuracy metric must group frames by shared non-null
+  `expected_entity` label and check they all map to the same REAL assigned id, not check the assigned
+  id equals the literal ground-truth string.

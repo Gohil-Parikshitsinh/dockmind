@@ -20,7 +20,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P3-4 | Logger | sde-core | Must | P3-2 | DONE | 08041bb |
 | P3-5 | Pipeline + persistence | sde-core | Must | P3-1, P3-3, P3-4 | DONE | fb7d646 (round 2; round 1 CHANGES_REQUESTED) |
 | FIX-1 | Person re-ID bug: guard-then-unknown merge defeats loitering/restricted-zone alerts | sde-core | Must | P3-5 | DONE | a187931 |
-| FIX-2 | Pipeline writes `detections.entity_id` before memory backfills it (always NULL) | sde-core | Must | P3-5 | IN_PROGRESS | wave 5 |
+| FIX-2 | Pipeline writes `detections.entity_id` before memory backfills it (always NULL) | sde-core | Must | P3-5 | DONE | 066b86f |
 | P3-6 | Core scenario tests | sde-core | Must | P3-5, FIX-1 | IN_PROGRESS | wave 5 |
 | P4-1 | LLM provider chain + cache + fallback | sde-agent | Should | – | DONE | 799c862 |
 | P4-2 | Agent tools | sde-agent | Should | P3-5 | DONE | f875bd4 |
