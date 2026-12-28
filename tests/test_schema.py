@@ -40,7 +40,31 @@ def test_severity_enum_values():
 
 
 def test_alert_status_enum_values():
-    assert {s.value for s in AlertStatus} == {"open", "ack", "resolved", "false_positive"}
+    assert {s.value for s in AlertStatus} == {
+        "open", "ack", "resolved", "false_positive", "needs_review",
+    }
+
+
+def test_alert_instantiates_with_needs_review_status():
+    alert = Alert(
+        alert_id="A-0002",
+        ts=TS,
+        rule_id="unknown_vehicle_no_lights",
+        severity=Severity.medium,
+        category="security",
+        entity_id=None,
+        zone_id="loading_dock",
+        message="Unknown vehicle at loading dock, 01:30.",
+        explanation="Confidence below review_threshold; routed for operator review.",
+        recommendation="Review evidence frames before escalating.",
+        evidence_frames=["F-000100"],
+        telemetry_id=None,
+        confidence=0.45,
+        dedup_key="unknown_vehicle_no_lights|None|loading_dock",
+        occurrences=1,
+        status=AlertStatus.needs_review,
+    )
+    assert alert.status == AlertStatus.needs_review
 
 
 def test_entity_status_enum_values():
@@ -191,6 +215,13 @@ def test_ground_truth_instantiates():
         expected_entity="VEH-001",
     )
     assert gt.expected_classes == [ObjectClass.truck]
+
+
+def test_site_yaml_has_review_threshold():
+    with open("shared/site.yaml") as f:
+        site = yaml.safe_load(f)
+
+    assert site["review_threshold"] == 0.6
 
 
 def test_site_yaml_zones_match_schema_md():

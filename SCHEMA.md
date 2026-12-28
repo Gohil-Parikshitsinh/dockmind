@@ -3,6 +3,13 @@
 > Every module reads and writes exactly these shapes. **Do not change in a worker thread.**
 > Need a change? Stop, bring it to the PM thread (T0), T0 updates this file + `shared/models.py`.
 
+## Schema change log
+- **Stage 2 (approved):** added `needs_review` to `AlertStatus`. A rule match with confidence below
+  `shared/site.yaml`'s `review_threshold` (default `0.6`) gets `status=needs_review` — logged, no
+  live SSE push, surfaced in a dashboard Review queue; an operator moves it to `open` or
+  `false_positive`. Confidence at or above the threshold gets `status=open` as before. The
+  `embedding` field on `Entity`/`Detection` proposed in Phase 1 remains **deferred**, not added.
+
 ## Conventions
 - Timestamps: ISO 8601 with offset, site timezone `Asia/Kolkata`, e.g. `2026-12-28T12:00:00+05:30`
 - Display time in logs/alerts: `HH:MM` (24h)
@@ -38,6 +45,7 @@ class Severity(str, Enum):
 
 class AlertStatus(str, Enum):
     open = "open"; ack = "ack"; resolved = "resolved"; false_positive = "false_positive"
+    needs_review = "needs_review"  # confidence < site.yaml review_threshold; logged, no live push
 
 class EntityStatus(str, Enum):
     authorised = "authorised"; known = "known"; unknown = "unknown"; watchlist = "watchlist"
