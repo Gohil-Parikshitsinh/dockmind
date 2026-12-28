@@ -28,9 +28,9 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | WIRE-2 | Wire `agent/tools.py::get_summary()` to call the real `agent.summary.one_sentence_summary()` (currently a placeholder synthesizing text from raw counts) + simplify `api/routes.py`'s now-redundant reshaping | sde-agent | Could | P4-3 | TODO | found by TL during P4-3 review; cross-cutting (tools.py+tests, routes.py+tests), lower priority than WIRE-1 |
 | P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | DONE | dc6e138 |
 | P4-5 | Recommendations | sde-agent | Should | P3-3 | DONE | e593a69 |
-| P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | TODO | |
+| P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | IN_PROGRESS | wave 9 |
 | P4-7 | LLM extraction hook | sde-agent | Could | P4-1 | TODO | |
-| P4-8 | Pattern-of-life baseline | sde-agent | Could | P3-5 | TODO | |
+| P4-8 | Pattern-of-life baseline | sde-agent | Could | P3-5 | IN_PROGRESS | wave 9 |
 | P5-1 | REST endpoints + status endpoint + startup seed | sde-fullstack | Must | P3-5 | DONE | fdf7a38 |
 | P5-2 | Live replay + SSE | sde-fullstack | Should | P5-1 | DONE | 6f442c3 |
 | P5-3 | Wire dashboard to real API | sde-fullstack | Must | P5-1 | DONE | 1bbb7e1 |
@@ -40,7 +40,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | TESTFIX-1 | `test_cli_writes_valid_json_and_markdown` overwrites tracked `eval/ablation.json`/`.md` on every test run (spurious dirty working tree) | sde-eval | Should | P6-2 | DONE | 50f3de9 |
 | P6-2 | Ablation study | sde-eval | Should | P6-1 | DONE | f5418a2 |
 | P6-3 | E2E + Q&A eval | sde-eval | Should | P4-4, P5-1 | DONE | 8f83872 |
-| WIRE-1 | Wire `POST /api/ask` (still 501 stub) to call the now-built `agent.qa.ask()` | sde-fullstack | Should | P4-4, P5-2 | TODO | found by sde-eval/TL during P6-3 review; demo-critical for video script |
+| WIRE-1 | Wire `POST /api/ask` (still 501 stub) to call the now-built `agent.qa.ask()` | sde-fullstack | Should | P4-4, P5-2 | IN_PROGRESS | wave 9 |
 | P6-4 | Report draft | PM | Should | P6-1 | TODO | |
 | P6-5 | Video script | PM | Should | P6-4 | TODO | |
 | P6-6 | README | PM | Must | P5-4 | DONE | README.md rewritten |
