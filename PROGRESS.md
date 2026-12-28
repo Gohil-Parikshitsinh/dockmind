@@ -348,3 +348,16 @@ sequenced strictly before P3-6. P3-6 TRACKER dep updated to `P3-5, FIX-1`.
   divergent summary path. TL independently confirmed the one failing test in the full suite
   (`test_fix1_real_day1_scenario_separates_unknown_from_guard`) is entirely inside FIX-1's own
   still-in-progress, uncommitted work (not caused by P4-2) — P4-2's own 19 tests are fully green.
+- FIX-1 (person re-ID bug, `core/memory.py`) — DONE — commit a187931. TL independently re-ran the real
+  day1.yaml scenario end-to-end and confirmed, with fresh evidence, that `loitering_night` now fires
+  (1 alert, entity status=unknown, dwell=1080s) and `restricted_zone_intrusion` now fires (1 alert,
+  entity status=unknown) — both headline SPEC.md §4 alerts that were silently missing before. Confirmed
+  no regression: all 14 guard entities stay `authorised`, all 23 known-delivery-van entities stay
+  `known`. Fix is generic (keyed off the parser's `role`/`status` attribute values, not day1.yaml's
+  specific sentences); `_match_person_by_attrs`/`_match_vehicle` confirmed untouched.
+  **New finding (filed as FIX-2, Must):** `core/pipeline.py` writes each frame's `detections` row
+  before `EntityStore.observe()` backfills `Detection.entity_id` in-place, so the persisted
+  `detections.entity_id` column is always NULL. Not a FIX-1 regression (pre-existing since P3-5); does
+  not affect already-approved P4-2 (reads `detections.cls`, not `entity_id`); WILL block P6-1's planned
+  "entity re-ID accuracy" metric, which day1.yaml's `GroundTruth.expected_entity` rows (frames 37/52,
+  VEH-001) are meant to feed. Sequencing FIX-2 before P6-1.
