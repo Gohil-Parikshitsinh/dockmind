@@ -41,16 +41,16 @@ def test_detection_precision_recall_are_sane(result):
 
 
 def test_alerts_metrics_present_and_sane(result):
-    """day1.yaml's `ground_truth` section currently has zero non-null
-    `expected_alert_rule` rows (a real, documented data gap -- see
-    eval/metrics.py's alert_metrics() docstring), so recall is correctly
-    `None` here even though the pipeline itself demonstrably fires every
-    SPEC.md §4 alert (tests/test_core_scenario.py proves that at the pipeline
-    level). This test only asserts the metric computed without crashing/NaN
-    and that real alerts were in fact raised."""
+    """day1.yaml's `ground_truth` section now has `expected_alert_rule`
+    backfilled (DATA-1) against the real pipeline's actual fired alerts, so
+    recall is correctly 1.0 here -- every one of the 17 labeled expectations
+    is covered by a real alert (tests/test_core_scenario.py proves the
+    pipeline fires these at the pipeline level). This test only asserts the
+    metric computed without crashing/NaN and that real alerts were in fact
+    raised."""
     alerts = result["alerts"]
     assert alerts["alerts_total"] > 0
-    assert alerts["recall"] is None
+    assert alerts["recall"] == 1.0
     assert _no_nan(alerts["precision"])
     assert alerts["simulated_hours"] > 0
 

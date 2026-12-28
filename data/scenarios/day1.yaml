@@ -849,7 +849,7 @@ ground_truth:
   - frame_seq: 52
     expected_classes: [truck]
     expected_entity: "VEH-001"
-    expected_alert_rule: null
+    expected_alert_rule: repeat_vehicle
   - frame_seq: 53
     expected_classes: [car]
     expected_entity: null
@@ -1001,31 +1001,31 @@ ground_truth:
   - frame_seq: 91
     expected_classes: []
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: low_battery_away_from_dock
   - frame_seq: 92
     expected_classes: [van]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: low_battery_away_from_dock
   - frame_seq: 93
     expected_classes: []
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: low_battery_away_from_dock
   - frame_seq: 94
     expected_classes: []
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: low_battery_away_from_dock
   - frame_seq: 95
     expected_classes: [van]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: low_battery_away_from_dock
   - frame_seq: 96
     expected_classes: []
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: low_battery_away_from_dock
   - frame_seq: 97
     expected_classes: []
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: low_battery_away_from_dock
   - frame_seq: 98
     expected_classes: [van]
     expected_entity: null
@@ -1093,7 +1093,7 @@ ground_truth:
   - frame_seq: 114
     expected_classes: [car]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: unknown_vehicle_night
   - frame_seq: 115
     expected_classes: [van]
     expected_entity: null
@@ -1137,23 +1137,23 @@ ground_truth:
   - frame_seq: 125
     expected_classes: [person]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: loitering_night
   - frame_seq: 126
     expected_classes: [person]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: loitering_night
   - frame_seq: 127
     expected_classes: [person]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: loitering_night
   - frame_seq: 128
     expected_classes: [person]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: loitering_night
   - frame_seq: 129
     expected_classes: [person]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: loitering_night
   - frame_seq: 130
     expected_classes: []
     expected_entity: null
@@ -1193,7 +1193,7 @@ ground_truth:
   - frame_seq: 139
     expected_classes: [van]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: unknown_vehicle_night
   - frame_seq: 140
     expected_classes: []
     expected_entity: null
@@ -1217,7 +1217,7 @@ ground_truth:
   - frame_seq: 145
     expected_classes: [person]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: restricted_zone_intrusion
   - frame_seq: 146
     expected_classes: [animal]
     expected_entity: null
@@ -1241,4 +1241,4 @@ ground_truth:
   - frame_seq: 151
     expected_classes: [smoke]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: fire_smoke
