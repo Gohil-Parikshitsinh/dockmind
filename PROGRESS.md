@@ -228,3 +228,17 @@ None.
   `core/`/`agent/`'s outputs), then flips `ui/api.js`'s `MOCK` flag to `false` — per ui-builder's
   design, every dashboard panel should keep working unchanged since every call already goes through
   `ui/api.js`'s one-function-per-endpoint data layer.
+
+---
+
+# Stage 3 (Phase 3/4 core + agent) — in progress
+
+## Wave 1
+- P3-1 (telemetry fusion, `core/fusion.py`) — DONE — commit f7539e0. TL: 14/14 new tests pass, 80 total
+  green, nearest-match/missing-telemetry/zone-fallback/confidence-factor acceptance criteria all
+  independently re-run by TL with evidence. `telemetry_id is None` used as the "missing telemetry" flag
+  since `Frame` has no boolean field for it (schema frozen) — documented in `core/fusion.py`'s docstring,
+  not a schema change.
+- Note for later rules-engine/pipeline work: `Frame.zone_id` (frame-level) is resolved from the *first*
+  detection's zone when a frame has multiple detections in different zones, falling back to the
+  telemetry zone only if there are no detections — flagged by TL for P3-5 awareness.
