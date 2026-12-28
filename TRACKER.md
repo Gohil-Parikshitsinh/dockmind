@@ -25,18 +25,18 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P4-1 | LLM provider chain + cache + fallback | sde-agent | Should | – | DONE | 799c862 |
 | P4-2 | Agent tools | sde-agent | Should | P3-5 | DONE | f875bd4 |
 | P4-3 | Summaries (one-sentence + hourly) | sde-agent | Should | P4-1, P4-2 | TODO | |
-| P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | TODO | |
+| P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | IN_PROGRESS | wave 7 |
 | P4-5 | Recommendations | sde-agent | Should | P3-3 | DONE | e593a69 |
 | P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | TODO | |
 | P4-7 | LLM extraction hook | sde-agent | Could | P4-1 | TODO | |
 | P4-8 | Pattern-of-life baseline | sde-agent | Could | P3-5 | TODO | |
 | P5-1 | REST endpoints + status endpoint + startup seed | sde-fullstack | Must | P3-5 | DONE | fdf7a38 |
-| P5-2 | Live replay + SSE | sde-fullstack | Should | P5-1 | TODO | |
+| P5-2 | Live replay + SSE | sde-fullstack | Should | P5-1 | IN_PROGRESS | wave 7 |
 | P5-3 | Wire dashboard to real API | sde-fullstack | Must | P5-1 | DONE | 1bbb7e1 |
 | P5-4 | Deploy readiness + smoke test | sde-fullstack | Must | P5-1 | DONE | c1b40e4 |
 | P6-1 | Metrics harness | sde-eval | Must | P3-5 | DONE | f01d965 |
 | DATA-1 | Backfill `expected_alert_rule` in day1.yaml ground_truth (currently all null, makes alert precision=0.0 misleading) | sde-core | Must | P6-1 | DONE | de9d5ef |
-| P6-2 | Ablation study | sde-eval | Should | P6-1 | TODO | |
+| P6-2 | Ablation study | sde-eval | Should | P6-1 | IN_PROGRESS | wave 7 |
 | P6-3 | E2E + Q&A eval | sde-eval | Should | P4-4, P5-1 | TODO | |
 | P6-4 | Report draft | PM | Should | P6-1 | TODO | |
 | P6-5 | Video script | PM | Should | P6-4 | TODO | |
