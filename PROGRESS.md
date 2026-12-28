@@ -578,3 +578,9 @@ Full suite (clean serial run): 288 passed.
   (`custom_` prefix). Confirmed `agent/cache/` (gitignored) was clean, no stray test artifacts.
 
 **Wave 9 complete:** WIRE-1, P4-6, P4-8 all DONE. `pytest -q` → 378 passed.
+- P4-7 (LLM extraction hook, `agent/extract.py`) — DONE — commit 08d74af. TL read the injection-hygiene
+  prompt wrapping directly (matches agent/qa.py's pattern) and confirmed every parsed item goes through
+  real `Detection(**payload)` construction, never a loose dict. Read the two trickiest tests directly
+  (one-invalid-item-dropped-alone, single-object-promoted-to-list) to confirm they're genuine, not just
+  asserting on test names. Full suite: 391 passed (the transient WIRE-2-related failure seen mid-review
+  resolved once WIRE-2's second half landed concurrently).
