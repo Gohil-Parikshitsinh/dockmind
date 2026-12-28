@@ -43,7 +43,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | WIRE-1 | Wire `POST /api/ask` (still 501 stub) to call the now-built `agent.qa.ask()` | sde-fullstack | Should | P4-4, P5-2 | TODO | found by sde-eval/TL during P6-3 review; demo-critical for video script |
 | P6-4 | Report draft | PM | Should | P6-1 | TODO | |
 | P6-5 | Video script | PM | Should | P6-4 | TODO | |
-| P6-6 | README | PM | Must | P5-4 | TODO | |
+| P6-6 | README | PM | Must | P5-4 | DONE | README.md rewritten |
 
 ## Suggested waves (PM may adapt by deps)
 1. P3-1 ‖ P3-2 ‖ P4-1
