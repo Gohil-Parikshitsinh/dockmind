@@ -402,3 +402,11 @@ predates day1.yaml's exact minute-by-minute numbers (the real first-fire time is
 literal assertion. Re-rendering `message` on every escalation would lose the "when did this first
 become suspicious" timestamp, which is arguably worse for an operator dashboard — left as-is by design,
 not a known bug.
+
+## Wave 6
+- P5-4 (deploy readiness, `deploy/smoke_test.sh` + updated `deploy/render.yaml`/`DEPLOY.md`) — DONE —
+  commit c1b40e4. TL independently ran `uvicorn` locally + `smoke_test.sh` against it → PASS (5/5
+  checks). Confirmed no secrets in `render.yaml` (API keys stay `sync: false`); confirmed
+  `Dockerfile`/`.dockerignore` genuinely have zero diff (correctly unchanged). `docker build` honestly
+  documented as unverified (no Docker daemon in this sandbox, same limitation as Stage 2) rather than
+  falsely claimed — matches the phase's own "else documented as verify on Render" escape clause.
