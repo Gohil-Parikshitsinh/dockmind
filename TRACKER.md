@@ -18,7 +18,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P3-2 | Entity memory | sde-core | Must | – | DONE | 5256c60 |
 | P3-3 | Rules engine + rules (AI-generated component) | sde-core | Must | P3-2 | DONE | 0114ea9 |
 | P3-4 | Logger | sde-core | Must | P3-2 | DONE | 08041bb |
-| P3-5 | Pipeline + persistence | sde-core | Must | P3-1, P3-3, P3-4 | IN_PROGRESS | wave 3 |
+| P3-5 | Pipeline + persistence | sde-core | Must | P3-1, P3-3, P3-4 | IN_PROGRESS | round 1/2: CHANGES_REQUESTED (duplicate telemetry-only alerts) |
 | P3-6 | Core scenario tests | sde-core | Must | P3-5 | TODO | |
 | P4-1 | LLM provider chain + cache + fallback | sde-agent | Should | – | DONE | 799c862 |
 | P4-2 | Agent tools | sde-agent | Should | P3-5 | TODO | |

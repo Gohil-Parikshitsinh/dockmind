@@ -422,3 +422,19 @@ are checked against `Entity.total_dwell_s`/`visit_count` (cumulative across the 
 since `Entity`'s frozen shape has no per-current-stay dwell field; a rolling-cooldown alert's `ts` is
 bumped to the latest trigger's `ts` (re-arming the cooldown window each repeat) as a documented reading
 of "within cooldown_s of the existing alert."
+
+---
+
+# Stage 3 — TL rejection example (process record)
+
+**P3-5 (pipeline), round 1: CHANGES_REQUESTED.** The Team Lead caught a real duplicate-alert bug the
+SDE's own 10 tests didn't cover: `core/rules/safety.yaml`'s telemetry-only rules (`when: null`) match
+regardless of `detection`/`entity`, so the pipeline's frame-level `evaluate()` call (dedup_key built
+with `entity_id=None`) and its per-detection `evaluate()` call (dedup_key built with the real
+`entity_id`) land on different dedup_keys for the one real telemetry condition — cooldown/dedup can't
+collapse them, so one low-battery moment produced two identical-looking alert rows instead of one. The
+TL reproduced this on real `day1.yaml` output (not a synthetic case) before requesting the fix, exactly
+the kind of silent-duplication risk CLAUDE.md's "relevant alerts" goal and the review checklist exist
+to catch. Re-dispatched to sde-core with: (1) drop `when: null` rule ids from the per-detection call's
+results when they already fired at the frame level, (2) add a regression test proving exactly one alert
+per qualifying frame, (3) re-verify determinism/injection/crash-isolation still hold.

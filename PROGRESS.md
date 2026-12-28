@@ -305,3 +305,13 @@ None.
   `enrich_live_annotation()` extension point, so the default path makes zero LLM/network calls. Note:
   `core/pipeline.py` doesn't call `enrich()` yet — it's a pure library function awaiting a caller
   (P5-1/dashboard wiring, or a future pipeline update).
+- P3-5 (pipeline, `core/pipeline.py` + append to `data/index.py`) — **CHANGES_REQUESTED (round 1/2)**.
+  TL independently reproduced a real bug on actual day1.yaml data, not a test artifact: rules with
+  `when: null` (`low_battery_away_from_dock`, `telemetry_loss`) match regardless of
+  detection/entity, so the pipeline's separate frame-level call (`dedup_key="rule|None|zone"`) and
+  per-detection call (`dedup_key="rule|<entity_id>|zone"`) produce two different dedup_keys for the
+  same real condition — cooldown/dedup can't collapse them, so 4 of 8 `low_battery_away_from_dock`
+  alerts in a clean run were exact duplicates (e.g. two separate `A-0003`/`A-0004` rows both reading
+  "Drone battery low (19%) away from dock, 19:34."). Everything else (determinism, injection-frame
+  handling, crash isolation, clock source, the necessary `db_path` keyword-only signature fix)
+  independently re-verified and solid. Re-dispatching sde-core with the fix + a regression test.
