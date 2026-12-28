@@ -1,0 +1,55 @@
+# shared/site.yaml — site configuration. Zones and entity statuses here must match
+# the zone_id / entity_id values used in shared/models.py fields and in core/rules/*.yaml.
+site:
+  name: "Demo Property"
+  timezone: "Asia/Kolkata"
+
+# Alerts with confidence below this threshold get AlertStatus.needs_review instead of
+# AlertStatus.open (logged, no live push, shown in a dashboard Review queue).
+review_threshold: 0.6
+
+zones:
+  - zone_id: main_gate
+    display_name: main gate
+    kind: gate
+    restricted: false
+  - zone_id: garage
+    display_name: garage
+    kind: parking
+    restricted: false
+  - zone_id: parking
+    display_name: parking lot
+    kind: parking
+    restricted: false
+  - zone_id: loading_dock
+    display_name: loading dock
+    kind: loading
+    restricted: false
+  - zone_id: perimeter_east
+    display_name: east fence
+    kind: perimeter
+    restricted: false
+  - zone_id: warehouse
+    display_name: warehouse
+    kind: building
+    restricted: true
+  - zone_id: storage
+    display_name: storage area
+    kind: building
+    restricted: false
+  - zone_id: dock
+    display_name: drone dock
+    kind: dock
+    restricted: false
+
+# Authorised entities: known people/vehicles that should log normally but never alert
+# as unknown. Matched by entity signature (see Entity.signature in shared/models.py).
+authorised_entities:
+  - signature: "person|guard|on-site"
+    display_name: "On-site guard"
+    status: authorised
+    note: "Daily patrols at main_gate, perimeter_east; should log only, never alert as unknown."
+  - signature: "van|known|delivery"
+    display_name: "Known delivery van"
+    status: known
+    note: "Regular delivery vehicle at loading_dock; logs normally, low alert priority."
