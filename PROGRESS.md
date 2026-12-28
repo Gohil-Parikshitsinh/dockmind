@@ -492,3 +492,21 @@ note · 10. Ask tab graceful 501 · 11. Draft-a-rule graceful 501 · 12. offline
 | Entity re-ID accuracy | 100.0% | 0.0% | 100.0% | 100.0% |
 
 Full suite (clean serial run): 288 passed.
+- P4-4 (follow-up Q&A, `agent/qa.py`) — DONE — commit dc6e138. TL found and killed a genuinely
+  deadlocked leftover `pytest` process from earlier sibling contention (confirmed hung, zero progress,
+  no live child), then got a clean, reproducible **288 passed** full-suite result (re-run twice).
+  Confirmed the prompt-injection check runs before any handler/LLM call (read the control flow),
+  confirmed the grounding guard re-validates every citation against real DB frame_ids on every path, and
+  confirmed `agent/qa.py` only ever imports from `agent/tools.py`/`agent/llm.py`/`shared/models.py`
+  (never `data/`/`core/` directly) per CLAUDE.md's data-access rule. Injection test's "zero side
+  effects" claim independently re-verified (real `list_alerts()` before/after comparison, not just
+  trusted).
+  **Process hygiene finding → filed as TESTFIX-1 (Should):** `tests/test_eval_ablation.py`'s
+  `test_cli_writes_valid_json_and_markdown` runs `python -m eval.ablation` as a subprocess against the
+  real repo paths, silently overwriting the tracked `eval/ablation.json`/`eval/ablation.md` (unlike
+  `eval/results.json`, which is gitignored) on every full-suite run — confirmed by running `pytest -q`
+  twice and diffing the file each time (8 lines changed, non-deterministic timing-dependent fields).
+  Not a correctness bug, but causes spurious dirty-working-tree diffs; restored the committed file
+  (`git checkout --`) and filed a fast-follow to make that one CLI test write to a temp location instead.
+
+**Wave 7 complete:** P4-4, P5-2, P6-2 all DONE. `pytest -q` → 288 passed.
