@@ -250,3 +250,14 @@ None.
   `agent/cache/` path to `.gitignore` (stale `agent/.cache/` entry was wrong). Note for P4-4/P4-6
   reviews: `json_schema` param on `complete()` is accepted but not validated internally — callers must
   validate the returned text against their own Pydantic models.
+- P3-2 (entity memory, `core/memory.py`) — DONE — commit 5256c60. TL: 14/14 new tests pass, 106 total
+  green. F150 re-ID/visit_count==2, loitering dwell>=600s, guard authorised all independently re-run
+  with evidence against real day1.yaml frames and real `data/parser.py` output (not hand-picked
+  fixtures). TL verified in code (not just docstring) that the §8 secondary-similarity merge check and
+  time-based (ts-delta, not frame-count) dwell/exit bookkeeping are genuinely implemented.
+  Note for P3-5/dashboard: `Entity.signature` is set once at creation from that first sighting's
+  attributes and isn't rewritten as later sightings enrich the internal attribute cache — re-ID/visits
+  still work correctly (via the internal cache), but a sparse-signature vehicle's DB row may
+  under-represent what's known. Not blocking.
+
+**Wave 1 complete:** P3-1, P3-2, P4-1 all DONE. `pytest -q` → 106 passed.
