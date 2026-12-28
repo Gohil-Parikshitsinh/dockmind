@@ -569,3 +569,12 @@ Full suite (clean serial run): 288 passed.
   zones actually tested (`loading_dock`, `main_gate`) — would be wrong for `perimeter_east`/`dock`. Full
   suite: 378 passed (3 failures seen mid-review were P4-6's own in-progress uncommitted work, resolved
   once P4-6 landed).
+- P4-6 (NL→YAML rule drafts, `agent/nl_rules.py`) — DONE — commit 2afe7b1. TL independently ran
+  `draft_rule()` on 3+ sample sentences and the invalid sentence, matching the handoff's claimed output
+  exactly; confirmed object/zone resolution genuinely reads the real `ObjectClass` enum and real
+  `shared/site.yaml` (not hardcoded copies); confirmed `RuleSpec` is the genuine imported class; confirmed
+  zero file-write capability anywhere in the module (only one `open()` call, read-mode, on
+  `shared/site.yaml`); confirmed no rule-id collision with the 9 real shipped rules by construction
+  (`custom_` prefix). Confirmed `agent/cache/` (gitignored) was clean, no stray test artifacts.
+
+**Wave 9 complete:** WIRE-1, P4-6, P4-8 all DONE. `pytest -q` → 378 passed.
