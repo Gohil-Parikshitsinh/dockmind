@@ -18,7 +18,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P3-2 | Entity memory | sde-core | Must | – | DONE | 5256c60 |
 | P3-3 | Rules engine + rules (AI-generated component) | sde-core | Must | P3-2 | DONE | 0114ea9 |
 | P3-4 | Logger | sde-core | Must | P3-2 | DONE | 08041bb |
-| P3-5 | Pipeline + persistence | sde-core | Must | P3-1, P3-3, P3-4 | IN_PROGRESS | round 1/2: CHANGES_REQUESTED (duplicate telemetry-only alerts) |
+| P3-5 | Pipeline + persistence | sde-core | Must | P3-1, P3-3, P3-4 | DONE | fb7d646 (round 2; round 1 CHANGES_REQUESTED) |
 | FIX-1 | Person re-ID bug: guard-then-unknown merge defeats loitering/restricted-zone alerts | sde-core | Must | P3-5 | IN_PROGRESS | found by PM during P3-5 verification |
 | P3-6 | Core scenario tests | sde-core | Must | P3-5, FIX-1 | TODO | blocked on FIX-1 — would otherwise bake in the bug |
 | P4-1 | LLM provider chain + cache + fallback | sde-agent | Should | – | DONE | 799c862 |
