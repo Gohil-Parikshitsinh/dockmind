@@ -315,3 +315,27 @@ None.
   "Drone battery low (19%) away from dock, 19:34."). Everything else (determinism, injection-frame
   handling, crash isolation, clock source, the necessary `db_path` keyword-only signature fix)
   independently re-verified and solid. Re-dispatching sde-core with the fix + a regression test.
+
+## FIX-1 (found during P3-5 round-2 verification, before dispatching P3-6)
+While verifying the TL's P3-5 note that `loitering_night` never fires on the real day1.yaml replay, I
+(PM) ran `run_scenario("day1")` directly and found a real correctness bug in the already-approved
+`core/memory.py` (P3-2): **every person entity in the scenario ends up `signature="person|guard|on-site"`,
+`status=authorised`** — including the 23:50-00:08 "Unidentified person" loitering at main_gate (SPEC.md
+§4 row 6) and the 02:10 "A person climbs through a gap in the perimeter fence into the warehouse"
+(SPEC.md §4 row 8). Root cause: `_match_person_by_zone()`'s "link to the most recent person in the same
+zone within 10 min" fallback has no way to detect conflicting identity signals, because
+`PERSON_IDENTITY_KEYS = ("clothing", "color")` doesn't include `role`/`status`. Concretely:
+"Guard walks past the main gate on a routine round" (23:43) creates/matches a `person|guard|on-site`,
+`authorised` entity; "Unidentified person standing near the main gate" (23:50, 7 min later, same zone,
+no clothing/color attrs) has nothing to attribute-match on, falls through to the zone+time fallback,
+and gets silently merged into the guard's own entity — inheriting `authorised` status permanently
+(`_assign_status` promotes but never demotes). The same pattern repairs the warehouse case: "Guard
+walks past the warehouse perimeter" (02:01) then "A person climbs through a gap..." (02:10, 9 min
+later, same zone) merge into one authorised entity. This silently defeats BOTH `loitering_night` and
+`restricted_zone_intrusion` — the two headline demo alerts from SPEC.md §4 — without any test failing,
+since P3-2's own 14 tests never exercised a guard-then-unknown-person-in-same-zone sequence and P3-5's
+10 tests check pipeline mechanics, not SPEC.md §4 alert outcomes (that's P3-6's job — and P3-6 was about
+to be written next, which would have either failed loudly or, worse, been written against this buggy
+behavior and baked it in, per the TL's own warning).
+Filed as **FIX-1** (Must, owner sde-core, paths `core/memory.py` + `tests/test_core_memory.py`),
+sequenced strictly before P3-6. P3-6 TRACKER dep updated to `P3-5, FIX-1`.
