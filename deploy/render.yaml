@@ -18,6 +18,22 @@ services:
     plan: starter # PAID, always-on — do not use "free" (see note above)
     healthCheckPath: /health
     envVars:
+      # Offline by default: no API keys are required for the deployed demo
+      # to work (agent/llm.py falls back to deterministic, non-LLM text
+      # whenever this isn't "live" -- see agent/llm.py's own docstring).
+      # Flip to "live" in the Render dashboard only once at least one of the
+      # three keys below is set, to enable real LLM calls.
+      - key: DOCKMIND_LLM_MODE
+        value: offline
+      # Matches api/main.py's own default (DEFAULT_DB_PATH); set explicitly
+      # here so it's visible/overridable from the Render dashboard without
+      # editing code.
+      - key: DOCKMIND_DB_PATH
+        value: /tmp/dockmind.db
+      # Optional: unset (sync: false, prompted for in the dashboard, never
+      # committed) until you choose to enable live mode. The fallback chain
+      # (ARCHITECTURE.md §4) tries Gemini -> Groq -> OpenRouter in order and
+      # only needs one key set to work.
       - key: GEMINI_API_KEY
         sync: false
       - key: GROQ_API_KEY
