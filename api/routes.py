@@ -12,12 +12,16 @@ Every handler is a thin pass-through onto already-built modules:
     `update_alert_status()`) for what `agent/tools.py` doesn't cover yet:
     `/api/logs`, `/api/alerts/{id}/ack`, `/api/alerts/{id}/status`,
     `/api/frames`'s per-frame detections (`get_frame`).
-  * `/api/ask` and `/api/rules/from-text` back onto Phase 4 modules
-    (`agent/qa.py`, `agent/nl_rules.py`) that are NOT YET BUILT. Per the
-    Phase 5 brief: "If a Phase 4 module isn't DONE yet, return a clear `501`
-    with `{"detail": "not available yet"}` — never crash." These are clean
-    501 stubs; whoever builds P4-4/P4-6 wires the real logic in without
-    needing to touch this route's signature.
+  * `/api/ask` (WIRE-1) is a thin pass-through onto `agent.qa.ask()` (P4-4,
+    now built) -- it never does its own validation/filtering beyond the
+    request body's own `question: str` shape, since `agent/qa.py` already
+    handles untrusted/injection-style input, offline/live `agent/llm.py`
+    routing and grounding internally.
+  * `/api/rules/from-text` backs onto a Phase 4 module (`agent/nl_rules.py`)
+    that is NOT YET BUILT. Per the Phase 5 brief: "If a Phase 4 module isn't
+    DONE yet, return a clear `501` with `{"detail": "not available yet"}` —
+    never crash." This is a clean 501 stub; whoever builds P4-6 wires the
+    real logic in without needing to touch this route's signature.
   * `/api/metrics` reads `eval/results.json` directly (Phase 6 output); 501
     with the same shape if the file doesn't exist yet. Never invents fake
     metrics.
@@ -39,8 +43,9 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
+from agent.qa import ask as _ask
 from agent.tools import (
     get_summary as _get_summary,
     list_alerts as _list_alerts,
@@ -252,24 +257,33 @@ def get_summary_endpoint(start: str | None = None, end: str | None = None, conn=
 
 
 class AskBody(BaseModel):
-    """Body for `POST /api/ask`."""
+    """Body for `POST /api/ask`. `question` must be a non-empty string --
+    FastAPI/Pydantic rejects a missing, empty, or non-string `question` with
+    a clean `422` before `agent.qa.ask()` (which has its own separate
+    untrusted-input handling for anything that *does* reach it, e.g.
+    injection-style text) is ever called."""
 
-    question: str
+    question: str = Field(min_length=1)
 
 
 # ---------------------------------------------------------------------------
-# POST /api/ask {question} -- 501 STUB, see module docstring.
+# POST /api/ask {question} -- wired onto agent.qa.ask() (WIRE-1).
 # ---------------------------------------------------------------------------
 @router.post("/ask")
-def ask(body: AskBody):
+def ask(body: AskBody, conn=Depends(get_conn)):
     """POST /api/ask {question} -> `{answer, cited_frames[], source}`.
 
-    STUB: `agent/qa.py` (P4-4) is not built yet. Per the Phase 5 brief,
-    returns a clean `501 {"detail": "not available yet"}` rather than
-    crashing. Whoever builds P4-4 implements the real tool-calling Q&A logic
-    (which must cite real frame IDs, per CLAUDE.md) behind this same route.
+    Thin pass-through onto `agent.qa.ask(question, conn)` (P4-4) -- the
+    request body's `question: str` field is required by `AskBody` (a missing/
+    empty/malformed body is rejected by FastAPI/Pydantic with a clean `422`
+    before this handler ever runs). `agent.qa.ask()` never raises and already
+    handles untrusted/injection-style questions (refusal, zero cited_frames,
+    no side effects) and offline/live `agent/llm.py` routing internally, so
+    this route adds no validation/filtering of its own and returns its
+    result dict unmodified -- it already matches this endpoint's contract
+    shape exactly.
     """
-    raise HTTPException(status_code=501, detail="not available yet")
+    return _ask(body.question, conn)
 
 
 class RulesFromTextBody(BaseModel):
