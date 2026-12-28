@@ -261,3 +261,14 @@ None.
   under-represent what's known. Not blocking.
 
 **Wave 1 complete:** P3-1, P3-2, P4-1 all DONE. `pytest -q` → 106 passed.
+
+## Wave 2
+- P3-4 (logger, `core/logger.py`) — DONE — commit 08041bb. TL: 7/7 new tests pass, 113 total green.
+  Exact 12:00 F150 log string verified byte-for-byte against real day1.yaml + site.yaml data. TL
+  independently verified in `core/memory.py`'s actual code (not the handoff's narrative) that the
+  entity-level visit_count gate (30 min) and zone-level exit/enter gate (15 min) are genuinely
+  independent, confirming `EntryLogger`'s "key off visit_count delta, not raw enter events" design is
+  correct. Note for P3-5 pipeline builder: `EntryLogger` is purely in-memory per run (same limitation
+  as `EntityStore`) — if the pipeline restarts mid-run against a non-empty DB, a pre-existing entity's
+  first post-restart sighting would log again; P3-5 should either accept this or seed
+  `EntryLogger`/`EntityStore` state from `data/index.py` on startup.
