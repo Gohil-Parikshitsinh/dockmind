@@ -372,3 +372,13 @@ sequenced strictly before P3-6. P3-6 TRACKER dep updated to `P3-5, FIX-1`.
   created earlier). P6-1's entity re-ID accuracy metric must group frames by shared non-null
   `expected_entity` label and check they all map to the same REAL assigned id, not check the assigned
   id equals the literal ground-truth string.
+- P5-1 (REST endpoints, `api/routes.py` + `api/main.py` lifespan seed) — DONE — commit fdf7a38. TL: 24
+  new tests pass, full suite 234 green. All ARCHITECTURE.md §4 endpoints implemented, approved
+  `POST /api/alerts/{id}/status` addition verified (4 status values, 404/422 handled). Startup-seed
+  path verified to seed without any explicit `/api/run` call. Phase-4-not-built endpoints (`/api/ask`,
+  `/api/rules/from-text`) and Phase-6-not-built `/api/metrics` confirmed to return exactly
+  `{"detail": "not available yet"}` (501), never crash, and never import/call `agent/llm.py`. `/health`
+  and the static mount confirmed unchanged. Minor non-blocking note: the startup "seed if frames table
+  empty" check has a theoretical race under multiple concurrent worker processes against the same
+  db_path — irrelevant for a single-process demo container; routed as a one-line note for whoever
+  finalizes deploy config (P5-4), not its own task.
