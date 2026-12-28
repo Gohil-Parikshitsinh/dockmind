@@ -518,3 +518,17 @@ Full suite (clean serial run): 288 passed.
   invokes the CLI as a subprocess (not weakened to a direct function call), and independently re-ran
   the test twice with md5sum checks confirming the tracked files stay untouched both times. Full suite:
   288 passed. Working tree fully clean.
+- P6-3 (e2e + Q&A eval, `tests/test_e2e_day1.py`+`eval/qa_eval.py`) — DONE — commit 8f83872. TL
+  independently re-ran the full E2E suite via TestClient (never touching the DB directly) and spot-
+  checked 4 SPEC.md §4 rows against a fresh real run; re-derived the groundedness mechanism by hand
+  (manually inspected 5 of 23 cited van-event frames, confirmed each genuinely carries a real
+  `cls=van` detection) rather than trusting the 100% number; independently confirmed the
+  person_down/telemetry_loss "never fires" diagnoses by reading the real scenario data and generator
+  code (not just the test's assertion). **Real numbers: groundedness_pct=100.0% (79/79 content-checked
+  citations verified), exact_match_rate_pct=100.0% (7/7).** Full suite: 346 passed.
+  **Demo-critical gap, confirmed real by TL → filed as WIRE-1 (Should):** `POST /api/ask` is still a
+  hard 501 stub even though `agent/qa.py` (P4-4) is fully built and now independently re-verified
+  correct/grounded by two separate reviews. The video script plans an "Ask the agent" dashboard moment
+  that would currently show "not available yet." TL judges this low-risk, high-value, squarely within
+  `api/routes.py`'s existing ownership — recommends doing it before P6-4 locks in report
+  screenshots/claims.

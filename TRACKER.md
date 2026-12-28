@@ -38,7 +38,8 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | DATA-1 | Backfill `expected_alert_rule` in day1.yaml ground_truth (currently all null, makes alert precision=0.0 misleading) | sde-core | Must | P6-1 | DONE | de9d5ef |
 | TESTFIX-1 | `test_cli_writes_valid_json_and_markdown` overwrites tracked `eval/ablation.json`/`.md` on every test run (spurious dirty working tree) | sde-eval | Should | P6-2 | DONE | 50f3de9 |
 | P6-2 | Ablation study | sde-eval | Should | P6-1 | DONE | f5418a2 |
-| P6-3 | E2E + Q&A eval | sde-eval | Should | P4-4, P5-1 | IN_PROGRESS | wave 8 (sde-eval already has TESTFIX-1 in flight on a non-overlapping file) |
+| P6-3 | E2E + Q&A eval | sde-eval | Should | P4-4, P5-1 | DONE | 8f83872 |
+| WIRE-1 | Wire `POST /api/ask` (still 501 stub) to call the now-built `agent.qa.ask()` | sde-fullstack | Should | P4-4, P5-2 | TODO | found by sde-eval/TL during P6-3 review; demo-critical for video script |
 | P6-4 | Report draft | PM | Should | P6-1 | TODO | |
 | P6-5 | Video script | PM | Should | P6-4 | TODO | |
 | P6-6 | README | PM | Must | P5-4 | TODO | |
