@@ -1,0 +1,128 @@
+[
+  {
+    "alert_id": "A-0001",
+    "ts": "2026-12-27T14:05:00+05:30",
+    "rule_id": "repeat_vehicle_info",
+    "severity": "info",
+    "category": "security",
+    "entity_id": "VEH-001",
+    "zone_id": "main_gate",
+    "message": "Blue Ford F150 repeat vehicle at main gate, 14:05.",
+    "explanation": "Same vehicle (signature truck|blue|ford|f150, canonicalised from the synonym 'F-150 pickup') seen twice today: garage at 12:00, main gate at 14:05.",
+    "recommendation": "No action needed; informational only.",
+    "evidence_frames": [
+      "F-000007",
+      "F-000010"
+    ],
+    "telemetry_id": null,
+    "confidence": 0.9,
+    "dedup_key": "repeat_vehicle_info|VEH-001|main_gate",
+    "occurrences": 1,
+    "status": "open"
+  },
+  {
+    "alert_id": "A-0002",
+    "ts": "2026-12-27T19:40:00+05:30",
+    "rule_id": "battery_low_away",
+    "severity": "high",
+    "category": "safety",
+    "entity_id": null,
+    "zone_id": "perimeter_east",
+    "message": "Drone battery low (18%) away from dock, 19:40.",
+    "explanation": "Telemetry reports battery_pct=18 while mode=patrol and zone != dock, below the safe-return threshold.",
+    "recommendation": "Command immediate return-to-dock; verify charging on arrival.",
+    "evidence_frames": [
+      "F-000016"
+    ],
+    "telemetry_id": "T-000016",
+    "confidence": 0.95,
+    "dedup_key": "battery_low_away|None|perimeter_east",
+    "occurrences": 1,
+    "status": "open"
+  },
+  {
+    "alert_id": "A-0003",
+    "ts": "2026-12-28T00:01:00+05:30",
+    "rule_id": "loitering_night",
+    "severity": "critical",
+    "category": "security",
+    "entity_id": "PER-002",
+    "zone_id": "main_gate",
+    "message": "Person loitering at main gate, 00:01.",
+    "explanation": "Unknown person (not authorised) has stayed at main gate since 23:50, dwell time exceeds 300s threshold. Escalated from high to critical after 3 occurrences without leaving the zone (00:01, 00:05, 00:10) -- a single alert record, not duplicated.",
+    "recommendation": "Dispatch drone to main gate at 40 m for a closer look; notify on-site guard.",
+    "evidence_frames": [
+      "F-000020",
+      "F-000021",
+      "F-000022",
+      "F-000023",
+      "F-000024",
+      "F-000025"
+    ],
+    "telemetry_id": null,
+    "confidence": 0.88,
+    "dedup_key": "loitering_night|PER-002|main_gate",
+    "occurrences": 3,
+    "status": "open"
+  },
+  {
+    "alert_id": "A-0004",
+    "ts": "2026-12-28T01:30:00+05:30",
+    "rule_id": "unknown_vehicle_no_lights",
+    "severity": "medium",
+    "category": "security",
+    "entity_id": "VEH-003",
+    "zone_id": "loading_dock",
+    "message": "Unknown vehicle idling at loading dock, 01:30.",
+    "explanation": "Vehicle not matching any known/authorised signature, lights off, idling 01:00-04:00 -- outside the pattern-of-life baseline for loading dock (first vehicle in this window in the last 7 days). Detection confidence 0.55 is below the review_threshold (0.6), so this is routed to review rather than pushed live.",
+    "recommendation": "Review camera evidence before dispatching; do not auto-escalate on low-confidence detections.",
+    "evidence_frames": [
+      "F-000026"
+    ],
+    "telemetry_id": null,
+    "confidence": 0.55,
+    "dedup_key": "unknown_vehicle_no_lights|VEH-003|loading_dock",
+    "occurrences": 1,
+    "status": "needs_review"
+  },
+  {
+    "alert_id": "A-0005",
+    "ts": "2026-12-28T02:10:00+05:30",
+    "rule_id": "restricted_zone_intrusion",
+    "severity": "critical",
+    "category": "security",
+    "entity_id": "PER-003",
+    "zone_id": "warehouse",
+    "message": "Person inside restricted warehouse, 02:10.",
+    "explanation": "Warehouse is a restricted zone (site.yaml restricted=true); any person detected inside it outside authorised entities triggers an immediate critical alert, no dwell threshold required.",
+    "recommendation": "Dispatch drone immediately; alert on-site guard and consider lockdown.",
+    "evidence_frames": [
+      "F-000027"
+    ],
+    "telemetry_id": null,
+    "confidence": 0.9,
+    "dedup_key": "restricted_zone_intrusion|PER-003|warehouse",
+    "occurrences": 1,
+    "status": "open"
+  },
+  {
+    "alert_id": "A-0006",
+    "ts": "2026-12-28T03:00:00+05:30",
+    "rule_id": "smoke_detected",
+    "severity": "critical",
+    "category": "safety",
+    "entity_id": null,
+    "zone_id": "storage",
+    "message": "Smoke detected near storage area, 03:00.",
+    "explanation": "Smoke-class detection at storage area with confidence 0.85, above the safety-alert threshold; treated as a life-safety event regardless of time.",
+    "recommendation": "Notify fire safety contact immediately; dispatch drone for visual confirmation; do not wait for a second detection.",
+    "evidence_frames": [
+      "F-000028"
+    ],
+    "telemetry_id": null,
+    "confidence": 0.85,
+    "dedup_key": "smoke_detected|None|storage",
+    "occurrences": 1,
+    "status": "open"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "ts": "2026-12-27T07:30:00+05:30",
+    "frame_id": "F-000002",
+    "entity_id": "PER-001",
+    "message": "On-site guard spotted at main gate, 07:30."
+  },
+  {
+    "ts": "2026-12-27T09:15:00+05:30",
+    "frame_id": "F-000004",
+    "entity_id": "VEH-002",
+    "message": "Known delivery van spotted at loading dock, 09:15."
+  },
+  {
+    "ts": "2026-12-27T12:00:00+05:30",
+    "frame_id": "F-000007",
+    "entity_id": "VEH-001",
+    "message": "Blue Ford F150 spotted at garage, 12:00."
+  },
+  {
+    "ts": "2026-12-27T14:05:00+05:30",
+    "frame_id": "F-000010",
+    "entity_id": "VEH-001",
+    "message": "Blue Ford F150 spotted at main gate, 14:05."
+  },
+  {
+    "ts": "2026-12-27T16:30:00+05:30",
+    "frame_id": "F-000013",
+    "entity_id": null,
+    "message": "Unknown person spotted at main gate, 16:30."
+  }
+]

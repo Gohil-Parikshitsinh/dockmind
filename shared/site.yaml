@@ -4,6 +4,10 @@ site:
   name: "Demo Property"
   timezone: "Asia/Kolkata"
 
+# Alerts with confidence below this threshold get AlertStatus.needs_review instead of
+# AlertStatus.open (logged, no live push, shown in a dashboard Review queue).
+review_threshold: 0.6
+
 zones:
   - zone_id: main_gate
     display_name: main gate

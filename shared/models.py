@@ -31,6 +31,7 @@ class AlertStatus(str, Enum):
     ack = "ack"
     resolved = "resolved"
     false_positive = "false_positive"
+    needs_review = "needs_review"  # confidence below shared/site.yaml review_threshold; no live push
 
 
 class EntityStatus(str, Enum):

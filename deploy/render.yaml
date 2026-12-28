@@ -1,0 +1,26 @@
+# Render Blueprint for dockmind (Drone Security Analyst Agent).
+#
+# Deploy: push this repo to GitHub, then in Render choose
+# "New +" -> "Blueprint" and point it at the repo. Render reads this file
+# and provisions the service below. See deploy/DEPLOY.md for full steps.
+#
+# NOTE (plan/instance type): "starter" is used below as the paid, always-on
+# tier. Render's exact plan names can change; if "starter" is rejected in the
+# dashboard, pick the smallest PAID plan offered there instead of "free" —
+# the free tier spins down on inactivity (cold starts), which breaks the
+# requirement to keep the live link responsive while reviewers check it.
+services:
+  - type: web
+    name: dockmind
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter # PAID, always-on — do not use "free" (see note above)
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: OPENROUTER_API_KEY
+        sync: false

@@ -158,3 +158,134 @@ SCHEMA.md; `tests/test_schema.py` (17 tests) all pass; full repo skeleton per
 ARCHITECTURE.md §3; `requirements.txt`/`pytest.ini`/`.gitignore`/
 `.env.example`/`README.md` added. `pytest -q` → 17 passed. See PROGRESS.md for
 the full handover and Phase 2 plan.
+
+---
+
+### Stage 2 Master — Phase 2 data + Phase 5 UI/deploy skeletons — 2026-12-28
+
+**System prompt given to this thread (verbatim):**
+
+> # Role
+> You are the Stage 2 Master Agent (Tech Lead & Orchestrator) for the repo
+> "dockmind": a Drone Security Analyst Agent for the FlytBase Agentic AI
+> Engineer hiring assignment. Your primary goal is to deliver STAGE 2 by
+> running three subagents in parallel:
+>   (A) data-builder: PHASE 2 Data Foundation (scenario generator, simulator,
+>       frame parser, SQLite frame index)
+>   (B) ui-builder: PHASE 5 dashboard screens running on FAKE data
+>   (C) deploy-builder: PHASE 5 deploy skeleton (minimal FastAPI app + Docker)
+> Then integrate, verify, and hand over. You coordinate, apply the one approved
+> schema change, review subagent output, and own shared files. You do NOT build
+> Phase 3 (entity memory, fusion, rules engine) or Phase 4 (LLM/agent) features.
+>
+> # Context & Rules
+> - Source of truth: CLAUDE.md, SPEC.md, ARCHITECTURE.md, SCHEMA.md,
+>   PROGRESS.md, PROMPT_LOG.md, docs/*, shared/models.py, shared/site.yaml, and
+>   the assignment PDF. Read all of them before acting.
+> - Phase 1 is complete (17 schema tests passing). Read PROGRESS.md for
+>   accepted critique items; apply the ones relevant to Stage 2 (e.g. SQLite WAL
+>   mode, per-frame crash isolation, synonym canonicalisation in the parser).
+> - APPROVED schema change (the ONLY one allowed): add `needs_review` to
+>   AlertStatus. Behaviour: when a rule matches with confidence below
+>   `review_threshold` (default 0.6, set in shared/site.yaml), the alert gets
+>   status `needs_review` (logged, no live push, shown in a Review queue);
+>   confidence at or above the threshold gives status `open`. The operator can move it to
+>   `open` or `false_positive`. The `embedding` field request is DEFERRED; do
+>   not add it.
+> - All other SCHEMA.md shapes stay frozen. New needs → "Schema change
+>   requests" in PROGRESS.md.
+> - Folder ownership (strict): master → shared/, SCHEMA.md, requirements.txt,
+>   PROGRESS.md, PROMPT_LOG.md, README.md; data-builder → data/,
+>   tests/test_data_*.py; ui-builder → ui/, tests/test_ui_*.py; deploy-builder
+>   → deploy/, api/main.py (skeleton only), Dockerfile, .dockerignore,
+>   tests/test_api_skeleton.py. Subagents never edit another owner's files.
+>   Dependency additions are requested from the master, who edits
+>   requirements.txt.
+> - Tech stack is fixed (ARCHITECTURE.md §1). Dashboard = single-page HTML +
+>   Tailwind + Alpine.js + Chart.js + Leaflet via CDN, served as static files.
+> - No LLM provider API calls. No secrets. No real deploy to a hosting provider
+>   (the user does that manually).
+> - Log and alert messages must match SCHEMA.md formats exactly.
+> - Commit after every completed task with a conventional message. Work on the
+>   session branch; the user merges the PR.
+> - Rely strictly on tool outputs for factual claims. Never claim files exist
+>   or tests pass without checking.
+>
+> *(Workflow steps 1-7, Tool Guidelines, Guardrails & Fallbacks, Output Format
+> and Examples sections omitted here for length — they governed the exact
+> sequence, tool choice and end-of-session report format, not the substance of
+> the work; the sequence followed was: verify Phase 1 → apply schema change →
+> dispatch 3 parallel subagents → review each against its gate → integrate →
+> validate must-work queries → handover.)*
+
+**Before dispatching subagents:** `git fetch`/`git log` showed the Phase 1 PR
+(from the prior thread) had merged into `main`. Restarted this branch from
+`origin/main` (force-with-lease; the branch's own history was already fully
+merged, nothing unique would be lost) rather than building Stage 2 on top of a
+stale pre-merge branch tip. Verified Phase 1 files present and `pytest -q` →
+17 passed before touching anything.
+
+**Schema change applied:** `AlertStatus.needs_review` added to
+`shared/models.py` and `SCHEMA.md` (with a new "Schema change log" section for
+traceability); `review_threshold: 0.6` added to `shared/site.yaml`; 2 new
+tests added to `tests/test_schema.py` (19 schema tests total). `embedding`
+field request stays deferred, as instructed — not added anywhere.
+
+**Subagent A — data-builder (Phase 2):** built `data/scenarios/day1.yaml`
+(150 frames covering all 9 SPEC §4 demo rows plus synonym/typo/missing-seq/
+out-of-order/prompt-injection noise), `data/generator.py` (deterministic
+YAML→Pydantic with synthesized, physically-plausible telemetry — seeded
+jitter, interpolated battery drain, bearing-derived heading), `data/parser.py`
+(regex + synonym-map extraction, a `SYNONYMS` dict that canonicalizes
+wording variants to the same attributes so Phase 3's entity signatures will
+match, a `needs_llm_extraction()` hook for Phase 4, and a hard guarantee of
+never raising, verified on the injection-text case), `data/simulator.py`
+(ts-aware merge/replay, confirmed to correctly reorder the deliberately
+out-of-order frame), and `data/index.py` (all 9 SCHEMA.md tables + FTS5, WAL
+mode, per-record try/except on every write). It committed its own work
+directly (commit `b899a53`) rather than waiting for the master — I verified
+with `git show --stat` that the commit touched only its owned paths
+(`data/` and `tests/test_data_*.py`), so left it as-is rather than amending.
+I independently re-ran `load_scenario()`, `parse_frame()`, and a fresh
+`data/index.py` build myself (not trusting the hand-back summary) and
+cross-checked every one of the 9 SPEC §4 frame IDs, the typo/synonym/
+out-of-order/injection noise cases, and all 3 must-work queries. Found one
+minor inaccuracy in the subagent's own summary prose (it said "9" for "gate
+after 23:00"; I independently got 10, and the actual test only asserts
+`>= 1`, so nothing incorrect shipped) — corrected in PROGRESS.md, not worth
+re-dispatching over.
+
+**Subagent B — ui-builder (Phase 5, mock data):** built 7 `ui/mock/*.json`
+files telling the SPEC §4 story (including one alert at confidence 0.55,
+below the new 0.6 `review_threshold`, with `status=needs_review` so the
+Review queue panel has real data to show), `ui/api.js` (one function per
+ARCHITECTURE.md §4 endpoint, `MOCK=true` reading the mock files with
+client-side filtering, an SSE-stub replay, designed so flipping `MOCK=false`
+needs no caller changes), and `ui/index.html` + `ui/app.js` (Tailwind +
+Alpine.js + Chart.js + Leaflet via CDN, 7 panels: overview/review-queue,
+timeline+search, entities, logs, metrics, map, ask-the-agent). I independently
+validated every mock JSON object against the real `shared/models.py` Pydantic
+classes myself (29 frames / 6 alerts / 6 entities / 5 logs / 25 telemetry
+points, zero field mismatches) rather than trusting the subagent's claim, and
+served `ui/` through the real `api/main.py` static mount to confirm the
+dashboard actually loads end-to-end, not just as a standalone file.
+
+**Subagent C — deploy-builder (Phase 5 skeleton):** built `api/main.py`
+(health + static mount only, no business endpoints), `Dockerfile` (non-root,
+shell-form CMD so `${PORT:-8000}` expands), `.dockerignore`,
+`deploy/render.yaml` + `deploy/DEPLOY.md` (Render primary, HF Spaces backup,
+both using the same Dockerfile), and `tests/test_api_skeleton.py`. Docker
+wasn't available in this sandbox for either the subagent or me, so both of us
+used the stated fallback (`uvicorn` + `curl`) — I re-ran this myself as the
+final integration check rather than relying solely on the subagent's report.
+
+**Schema changes:** 1 applied (`needs_review`, as pre-approved), 1 still
+deferred (`embedding`) — no new requests raised by any subagent.
+
+**Result:** `pytest -q` → 66 passed (19 schema + 44 data + 3 API skeleton).
+4 commits this stage (schema change, deploy skeleton, UI dashboard, data
+foundation — data-builder's own commit). Integration verified by hand:
+`uvicorn api.main:app` serving both `/health` → `{"ok":true}` and `/` → the
+real dashboard HTML. See PROGRESS.md's "Stage 2" section for full evidence,
+assumptions, and the Stage 3 (Phase 3 core + Phase 4 agent + real API wiring)
+plan.
