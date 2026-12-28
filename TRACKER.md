@@ -1,0 +1,56 @@
+# TRACKER.md — Task board (owned by PM)
+
+Status values: `TODO` · `IN_PROGRESS` · `IN_REVIEW` · `DONE` · `BLOCKED`
+Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 parallel tasks, non-overlapping paths.
+
+## Done (Phases 1–2)
+| ID | Task | Commit |
+|---|---|---|
+| P1 | Spec, critique, schema in code, skeleton | see git log |
+| P2 | Generator, simulator, parser, SQLite index | b899a53 |
+| P5-0a | Dashboard screens on mock data | bf11434 |
+| P5-0b | Deploy skeleton (/health, Dockerfile) | 59dd19b |
+
+## Board
+| ID | Task | Owner | Priority | Deps | Status | Commit / note |
+|---|---|---|---|---|---|---|
+| P3-1 | Telemetry fusion | sde-core | Must | – | TODO | |
+| P3-2 | Entity memory | sde-core | Must | – | TODO | |
+| P3-3 | Rules engine + rules (AI-generated component) | sde-core | Must | P3-2 | TODO | |
+| P3-4 | Logger | sde-core | Must | P3-2 | TODO | |
+| P3-5 | Pipeline + persistence | sde-core | Must | P3-1, P3-3, P3-4 | TODO | |
+| P3-6 | Core scenario tests | sde-core | Must | P3-5 | TODO | |
+| P4-1 | LLM provider chain + cache + fallback | sde-agent | Should | – | TODO | |
+| P4-2 | Agent tools | sde-agent | Should | P3-5 | TODO | |
+| P4-3 | Summaries (one-sentence + hourly) | sde-agent | Should | P4-1, P4-2 | TODO | |
+| P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | TODO | |
+| P4-5 | Recommendations | sde-agent | Should | P3-3 | TODO | |
+| P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | TODO | |
+| P4-7 | LLM extraction hook | sde-agent | Could | P4-1 | TODO | |
+| P4-8 | Pattern-of-life baseline | sde-agent | Could | P3-5 | TODO | |
+| P5-1 | REST endpoints + status endpoint + startup seed | sde-fullstack | Must | P3-5 | TODO | |
+| P5-2 | Live replay + SSE | sde-fullstack | Should | P5-1 | TODO | |
+| P5-3 | Wire dashboard to real API | sde-fullstack | Must | P5-1 | TODO | |
+| P5-4 | Deploy readiness + smoke test | sde-fullstack | Must | P5-1 | TODO | |
+| P6-1 | Metrics harness | sde-eval | Must | P3-5 | TODO | |
+| P6-2 | Ablation study | sde-eval | Should | P6-1 | TODO | |
+| P6-3 | E2E + Q&A eval | sde-eval | Should | P4-4, P5-1 | TODO | |
+| P6-4 | Report draft | PM | Should | P6-1 | TODO | |
+| P6-5 | Video script | PM | Should | P6-4 | TODO | |
+| P6-6 | README | PM | Must | P5-4 | TODO | |
+
+## Suggested waves (PM may adapt by deps)
+1. P3-1 ‖ P3-2 ‖ P4-1
+2. P3-3 ‖ P3-4
+3. P3-5 → P3-6
+4. P4-2 ‖ P5-1 ‖ P6-1 ‖ P4-5
+5. P4-3 ‖ P4-4 ‖ P5-3 ‖ P6-2
+6. P5-2 ‖ P5-4 ‖ P6-3 ‖ P4-6
+7. P4-8 ‖ P4-7 → P6-6, P6-4, P6-5
+
+## Ideas (not scheduled)
+-
+
+## Human decisions waiting
+- Visual review of the dashboard (human, morning)
+- Deploy to Render + add API keys (human)
