@@ -61,7 +61,14 @@ function dockmindApp() {
 
     // chat
     chatInput: "",
-    chatLog: [], // {role: 'user'|'agent', text, cited}
+    chatLog: [], // {role: 'user'|'agent', text, cited, source}
+
+    // draft-a-rule (NL -> YAML, needs human approval; /api/rules/from-text)
+    ruleText: "",
+    ruleDraft: null, // { yaml, valid, diff, unavailable? }
+
+    // "Replay day" button (/api/run, then listens to /api/stream)
+    replayStatus: "",
 
     // map
     map: null,
@@ -114,22 +121,32 @@ function dockmindApp() {
 
     async init() {
       const api = window.DockmindAPI;
-      const [summary, frames, alerts, entities, logs, metrics, telemetryPath] = await Promise.all([
-        api.getSummary(),
-        api.getFrames(),
-        api.getAlerts(),
-        api.getEntities(),
-        api.getLogs(),
-        api.getMetrics(),
-        api.getTelemetryPath(),
-      ]);
-      this.summary = summary;
-      this.frames = frames;
-      this.alerts = alerts;
-      this.entities = entities;
-      this.logs = logs;
-      this.metrics = metrics;
-      this.telemetryPath = telemetryPath;
+      // Every call below is designed to never reject (ui/api.js's graceful
+      // 501 handling + the /health fallback to mock data), but this is
+      // wrapped anyway as defense-in-depth: a genuine network failure here
+      // should leave the dashboard shell visible with its loading-state
+      // defaults rather than throwing inside an Alpine x-init and leaving
+      // the page half-rendered.
+      try {
+        const [summary, frames, alerts, entities, logs, metrics, telemetryPath] = await Promise.all([
+          api.getSummary(),
+          api.getFrames(),
+          api.getAlerts(),
+          api.getEntities(),
+          api.getLogs(),
+          api.getMetrics(),
+          api.getTelemetryPath(),
+        ]);
+        this.summary = summary;
+        this.frames = frames;
+        this.alerts = alerts;
+        this.entities = entities;
+        this.logs = logs;
+        this.metrics = metrics;
+        this.telemetryPath = telemetryPath;
+      } catch (e) {
+        console.error("dockmindApp.init: failed to load initial data:", e);
+      }
 
       this.$nextTick(() => {
         this.renderMetricsChart();
@@ -153,18 +170,32 @@ function dockmindApp() {
     },
 
     async ackAlert(alert) {
-      const updated = await window.DockmindAPI.ackAlert(alert.alert_id, { status: "ack" });
-      Object.assign(alert, updated);
+      try {
+        const updated = await window.DockmindAPI.ackAlert(alert.alert_id, { status: "ack" });
+        Object.assign(alert, updated);
+      } catch (e) {
+        console.error("ackAlert failed:", e);
+      }
     },
 
+    // Review queue Confirm -> "open" / Dismiss -> "false_positive", via the
+    // approved `POST /api/alerts/{id}/status` addition (not /ack).
     async confirmReview(alert) {
-      const updated = await window.DockmindAPI.ackAlert(alert.alert_id, { status: "open" });
-      Object.assign(alert, updated);
+      try {
+        const updated = await window.DockmindAPI.setAlertStatus(alert.alert_id, "open");
+        Object.assign(alert, updated);
+      } catch (e) {
+        console.error("confirmReview failed:", e);
+      }
     },
 
     async dismissReview(alert) {
-      const updated = await window.DockmindAPI.ackAlert(alert.alert_id, { status: "false_positive" });
-      Object.assign(alert, updated);
+      try {
+        const updated = await window.DockmindAPI.setAlertStatus(alert.alert_id, "false_positive");
+        Object.assign(alert, updated);
+      } catch (e) {
+        console.error("dismissReview failed:", e);
+      }
     },
 
     jumpToFrame(frameId) {
@@ -201,26 +232,67 @@ function dockmindApp() {
       if (!question) return;
       this.chatLog.push({ role: "user", text: question });
       this.chatInput = "";
+      // ask() never throws (see ui/api.js) -- on a 501 (Q&A not built yet)
+      // it resolves to a friendly "not available yet" answer instead.
       const res = await window.DockmindAPI.ask(question);
-      this.chatLog.push({ role: "agent", text: res.answer, cited: res.cited_frames || [] });
+      this.chatLog.push({
+        role: "agent",
+        text: res.answer,
+        cited: res.cited_frames || [],
+        source: res.source || "fallback",
+      });
       this.$nextTick(() => {
         const box = document.getElementById("chat-scroll");
         if (box) box.scrollTop = box.scrollHeight;
       });
     },
 
+    // "Replay day" button -> POST /api/run, then (re)starts the SSE listener
+    // so any new events show up in the live feed. Degrades gracefully: P5-2
+    // (live replay + SSE) isn't built yet, so this currently always reports
+    // "not available yet" rather than crashing.
+    async replayDay() {
+      this.replayStatus = "Starting replay...";
+      const res = await window.DockmindAPI.runScenario({ scenario: "day1", speed: 60 });
+      if (res.unavailable || res.started === false) {
+        this.replayStatus = "Replay day isn't available yet (live replay/SSE, P5-2, hasn't been built).";
+        return;
+      }
+      this.replayStatus = "Replay started.";
+      if (this.stream) this.stream.start({ speed: 120 });
+    },
+
+    // "Draft a rule" box -> POST /api/rules/from-text. Always shows the
+    // returned YAML/diff and an explicit "requires human approval" note;
+    // never writes a rules file itself (no apply action exists here).
+    async draftRule() {
+      const text = this.ruleText.trim();
+      if (!text) return;
+      this.ruleDraft = await window.DockmindAPI.getRulesFromText(text);
+    },
+
     renderMetricsChart() {
-      if (!this.metrics || typeof Chart === "undefined") return;
+      // metrics is `{ unavailable: true, ... }` when /api/metrics 501s
+      // (eval/results.json not built yet, Phase 6) -- skip chart rendering
+      // and let the template show a "not yet available" placeholder instead.
+      if (!this.metrics || this.metrics.unavailable || typeof Chart === "undefined") return;
+      // Real `/api/metrics` (eval/results.json, Phase 6) nests this under
+      // `counts.alerts_by_severity`; the mock file has it at the top level
+      // as `counts_by_severity`. Accept either shape rather than crashing.
+      const bySeverity =
+        (this.metrics.counts && this.metrics.counts.alerts_by_severity) ||
+        this.metrics.counts_by_severity ||
+        {};
       const ctx1 = document.getElementById("severityChart");
       if (ctx1) {
         new Chart(ctx1, {
           type: "bar",
           data: {
-            labels: Object.keys(this.metrics.counts_by_severity),
+            labels: Object.keys(bySeverity),
             datasets: [
               {
                 label: "Alerts by severity",
-                data: Object.values(this.metrics.counts_by_severity),
+                data: Object.values(bySeverity),
                 backgroundColor: ["#38bdf8", "#34d399", "#fbbf24", "#fb923c", "#f87171"],
               },
             ],

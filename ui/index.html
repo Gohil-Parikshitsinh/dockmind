@@ -29,7 +29,7 @@
         <h1 class="text-xl font-semibold tracking-tight text-sky-400">Dockmind</h1>
         <p class="text-xs text-slate-400" x-text="siteName + ' — drone security analyst'"></p>
       </div>
-      <nav class="flex gap-1 text-sm">
+      <nav class="flex gap-1 text-sm items-center">
         <template x-for="tab in ['overview','timeline','entities','logs','metrics','map','ask']" :key="tab">
           <button
             @click="activeTab = tab"
@@ -38,8 +38,10 @@
             x-text="tab"
           ></button>
         </template>
+        <button @click="replayDay()" class="ml-2 text-xs px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0">Replay day</button>
       </nav>
     </div>
+    <div class="px-4 pb-2 text-xs text-amber-300" x-show="replayStatus" x-text="replayStatus"></div>
     <!-- AI summary banner -->
     <div class="bg-slate-900/60 border-t border-slate-800 px-4 py-2 text-sm text-slate-300 flex items-center gap-2">
       <span class="text-sky-400 font-medium shrink-0">AI summary</span>
@@ -228,26 +230,38 @@
 
     <!-- METRICS -->
     <section x-show="activeTab === 'metrics'" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <h2 class="font-semibold mb-3">Alerts by severity</h2>
-        <canvas id="severityChart" height="220"></canvas>
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 lg:col-span-2 text-sm text-slate-400" x-show="!metrics || metrics.unavailable">
+        Metrics not yet available (eval/results.json hasn't been generated yet).
       </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <h2 class="font-semibold mb-3">Ablation: rules-only vs rules+LLM vs LLM-only</h2>
-        <canvas id="ablationChart" height="220"></canvas>
-      </div>
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 lg:col-span-2 text-sm text-slate-300" x-show="metrics">
-        <p>Frames total: <span x-text="metrics && metrics.frames_total"></span> ·
-           Alerts total: <span x-text="metrics && metrics.alerts_total"></span> ·
-           Needs review: <span x-text="metrics && metrics.needs_review_total"></span></p>
+      <template x-if="metrics && !metrics.unavailable">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <h2 class="font-semibold mb-3">Alerts by severity</h2>
+          <canvas id="severityChart" height="220"></canvas>
+        </div>
+      </template>
+      <template x-if="metrics && !metrics.unavailable">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+          <h2 class="font-semibold mb-3">Ablation: rules-only vs rules+LLM vs LLM-only</h2>
+          <canvas id="ablationChart" height="220"></canvas>
+        </div>
+      </template>
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 lg:col-span-2 text-sm text-slate-300" x-show="metrics && !metrics.unavailable">
+        <!-- Real /api/metrics (eval/results.json) nests these under `counts`;
+             the mock file has them at the top level. Accept either shape. -->
+        <p>Frames total: <span x-text="metrics && (metrics.counts ? metrics.counts.frames : metrics.frames_total)"></span> ·
+           Alerts total: <span x-text="metrics && (metrics.counts ? metrics.counts.alerts_total : metrics.alerts_total)"></span> ·
+           Needs review: <span x-text="metrics && (metrics.counts ? metrics.counts.needs_review : metrics.needs_review_total)"></span></p>
       </div>
     </section>
 
     <!-- MAP -->
     <section x-show="activeTab === 'map'" class="bg-slate-900 border border-slate-800 rounded-lg p-4">
       <h2 class="font-semibold mb-3">Site map &amp; drone path</h2>
-      <div id="siteMap"></div>
-      <div class="mt-3 flex items-center gap-3 text-sm">
+      <p x-show="telemetryPath.length === 0" class="text-slate-500 text-sm mb-2">
+        No drone telemetry path available in this build (no dedicated telemetry endpoint yet — see ui/api.js's `getTelemetryPath()`).
+      </p>
+      <div id="siteMap" x-show="telemetryPath.length > 0"></div>
+      <div class="mt-3 flex items-center gap-3 text-sm" x-show="telemetryPath.length > 0">
         <input type="range" min="0" :max="telemetryPath.length - 1" x-model.number="mapSliderIdx" @input="updateMapMarker()" class="flex-1" />
         <span class="text-slate-400 w-56 shrink-0" x-show="mapPoint">
           <span x-text="mapPoint && fmtTime(mapPoint.ts)"></span> —
@@ -258,34 +272,56 @@
     </section>
 
     <!-- ASK -->
-    <section x-show="activeTab === 'ask'" class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-      <h2 class="font-semibold mb-3">Ask the agent</h2>
-      <div id="chat-scroll" class="space-y-2 max-h-[24rem] overflow-y-auto mb-3 text-sm">
-        <template x-for="(m, i) in chatLog" :key="i">
-          <div :class="m.role === 'user' ? 'text-right' : 'text-left'">
-            <div class="inline-block px-3 py-2 rounded-lg max-w-[80%]"
-                 :class="m.role === 'user' ? 'bg-sky-600/30 text-sky-100' : 'bg-slate-800 text-slate-200'">
-              <p x-text="m.text"></p>
-              <div class="mt-1 flex gap-1 flex-wrap" x-show="m.cited && m.cited.length">
-                <template x-for="fid in (m.cited || [])" :key="fid">
-                  <button @click="jumpToFrame(fid)" class="text-xs px-1.5 py-0.5 rounded bg-slate-900/60 hover:bg-slate-900 text-sky-300" x-text="fid"></button>
-                </template>
+    <section x-show="activeTab === 'ask'" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <h2 class="font-semibold mb-3">Ask the agent</h2>
+        <div id="chat-scroll" class="space-y-2 max-h-[24rem] overflow-y-auto mb-3 text-sm">
+          <template x-for="(m, i) in chatLog" :key="i">
+            <div :class="m.role === 'user' ? 'text-right' : 'text-left'">
+              <div class="inline-block px-3 py-2 rounded-lg max-w-[80%]"
+                   :class="m.role === 'user' ? 'bg-sky-600/30 text-sky-100' : 'bg-slate-800 text-slate-200'">
+                <p x-text="m.text"></p>
+                <div class="mt-1 flex gap-1 flex-wrap" x-show="m.cited && m.cited.length">
+                  <template x-for="fid in (m.cited || [])" :key="fid">
+                    <button @click="jumpToFrame(fid)" class="text-xs px-1.5 py-0.5 rounded bg-slate-900/60 hover:bg-slate-900 text-sky-300" x-text="fid"></button>
+                  </template>
+                </div>
+                <p class="mt-1 text-xs text-slate-500" x-show="m.role === 'agent'" x-text="'source: ' + m.source"></p>
               </div>
             </div>
-          </div>
-        </template>
-        <p x-show="chatLog.length === 0" class="text-slate-500">Try: "what objects were in the video?" or "anything near the fence?"</p>
+          </template>
+          <p x-show="chatLog.length === 0" class="text-slate-500">Try: "what objects were in the video?" or "anything near the fence?"</p>
+        </div>
+        <form @submit.prevent="sendChat()" class="flex gap-2">
+          <input type="text" x-model="chatInput" placeholder="Ask about today's events..." class="flex-1 bg-slate-800 rounded px-3 py-2 text-sm" />
+          <button type="submit" class="px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 text-white text-sm">Send</button>
+        </form>
       </div>
-      <form @submit.prevent="sendChat()" class="flex gap-2">
-        <input type="text" x-model="chatInput" placeholder="Ask about today's events..." class="flex-1 bg-slate-800 rounded px-3 py-2 text-sm" />
-        <button type="submit" class="px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 text-white text-sm">Send</button>
-      </form>
+
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <h2 class="font-semibold mb-3">Draft a rule (natural language → YAML)</h2>
+        <p class="text-xs text-slate-500 mb-2">Preview only — every draft requires human approval before it becomes a real rule.</p>
+        <form @submit.prevent="draftRule()" class="flex flex-col gap-2">
+          <textarea x-model="ruleText" rows="3" placeholder="e.g. alert if a person loiters at the main gate at night" class="bg-slate-800 rounded px-3 py-2 text-sm"></textarea>
+          <button type="submit" class="self-start px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 text-white text-sm">Draft rule</button>
+        </form>
+        <div class="mt-3 text-sm" x-show="ruleDraft">
+          <template x-if="ruleDraft && !ruleDraft.unavailable">
+            <div>
+              <p class="text-amber-300 text-xs mb-1">Requires approval — not written to a rules file automatically.</p>
+              <pre class="bg-slate-950 border border-slate-800 rounded p-2 text-xs overflow-x-auto" x-text="ruleDraft.yaml"></pre>
+              <p class="text-xs text-slate-500 mt-1" x-text="ruleDraft.diff"></p>
+            </div>
+          </template>
+          <p class="text-slate-500 text-sm" x-show="ruleDraft && ruleDraft.unavailable" x-text="ruleDraft.diff"></p>
+        </div>
+      </div>
     </section>
 
   </main>
 
   <footer class="max-w-7xl mx-auto px-4 pb-6 text-xs text-slate-600">
-    Mock dashboard — all data from ui/mock/*.json via ui/api.js (MOCK=true). No live backend wired yet.
+    Wired to the live dockmind API (ui/api.js, MOCK=false). Falls back automatically to ui/mock/*.json if `/health` is unreachable.
   </footer>
 
   <script src="api.js"></script>
