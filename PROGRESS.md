@@ -461,3 +461,13 @@ chips + Ack · 4. Review queue Confirm/Dismiss persisting via real DB write · 5
 6. Entities table · 7. Logs exact-format lines · 8. Metrics placeholder-or-real · 9. Map placeholder
 note · 10. Ask tab graceful 501 · 11. Draft-a-rule graceful 501 · 12. offline/mock fallback ·
 13. footer text update
+
+## Wave 7
+- P5-2 (live replay + SSE, `api/sse.py`+`api/routes.py`) — DONE — commit 6f442c3. TL independently
+  reproduced and confirmed the SDE's claim that `TestClient`/`httpx.AsyncClient` cannot stream an
+  endless `StreamingResponse` (root cause: ASGI transport awaits the whole app call before returning),
+  validating the real-uvicorn-subprocess test fixture as necessary, not overengineered. Cross-checked
+  the SSE wire format directly against `ui/api.js`'s `createStream()` — matches exactly. Confirmed the
+  idempotency guard is genuinely atomic (no `await` between check and set) and the per-request
+  short-lived-connection change doesn't regress any of P5-1's 22 already-approved endpoint tests. Full
+  suite: 288 passed, no leftover uvicorn subprocess.
