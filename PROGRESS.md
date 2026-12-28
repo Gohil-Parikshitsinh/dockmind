@@ -547,3 +547,12 @@ Full suite (clean serial run): 288 passed.
   of counts-synthesized placeholder text.
 
 **Wave 8 complete:** TESTFIX-1, P4-3, P6-3 all DONE. `pytest -q` → 346 passed.
+
+## Wave 9
+- WIRE-1 (wire `/api/ask`, `api/routes.py`) — DONE — commit 8c8d9ed. TL confirmed the endpoint returns
+  `agent.qa.ask()`'s result unmodified, uses the same `Depends(get_conn)` pattern as every other
+  endpoint, and that `/api/rules/from-text` is genuinely untouched (still a real 501). Independently
+  probed the whitespace-only-question edge case (added and fully reverted a temp test, confirmed no
+  diff leaked) — confirmed `agent.qa.ask()`'s own normalization handles it gracefully (200, clean
+  fallback, no crash), making the SDE's minimal-fix judgment call sound. Full suite: 360 passed. The
+  dashboard's "Ask the agent" feature is now fully live end-to-end for the demo.

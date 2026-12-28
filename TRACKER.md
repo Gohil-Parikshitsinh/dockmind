@@ -40,7 +40,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | TESTFIX-1 | `test_cli_writes_valid_json_and_markdown` overwrites tracked `eval/ablation.json`/`.md` on every test run (spurious dirty working tree) | sde-eval | Should | P6-2 | DONE | 50f3de9 |
 | P6-2 | Ablation study | sde-eval | Should | P6-1 | DONE | f5418a2 |
 | P6-3 | E2E + Q&A eval | sde-eval | Should | P4-4, P5-1 | DONE | 8f83872 |
-| WIRE-1 | Wire `POST /api/ask` (still 501 stub) to call the now-built `agent.qa.ask()` | sde-fullstack | Should | P4-4, P5-2 | IN_PROGRESS | wave 9 |
+| WIRE-1 | Wire `POST /api/ask` (still 501 stub) to call the now-built `agent.qa.ask()` | sde-fullstack | Should | P4-4, P5-2 | DONE | 8c8d9ed |
 | P6-4 | Report draft | PM | Should | P6-1 | TODO | |
 | P6-5 | Video script | PM | Should | P6-4 | TODO | |
 | P6-6 | README | PM | Must | P5-4 | DONE | README.md rewritten |
