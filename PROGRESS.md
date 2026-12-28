@@ -428,3 +428,18 @@ not a known bug.
   known alert-firing rows (frame_seq 93/94 low_battery, 123-129 loitering_night, 139
   unknown_vehicle_night, 145 restricted_zone_intrusion/perimeter_climbing, 151 fire_smoke, 52
   repeat_vehicle).
+- DATA-1 (ground-truth backfill, `data/scenarios/day1.yaml`) — DONE — commit de9d5ef. TL independently
+  re-ran the pipeline and cross-checked all 17 backfilled frame_seq→rule_id mappings against the real
+  `list_alerts()` evidence_frames — exact match. **New real alert_metrics: precision=0.923 (12/13),
+  recall=1.0 (17/17), false_alarms_per_hour=0.051.** TL made one small (≤10-line) noted fix:
+  `tests/test_eval_run_eval.py`'s stale `recall is None` assertion → `recall == 1.0`. Full suite: 255
+  passed.
+  **Schema change request (NOT applied, logged per CLAUDE.md):** `F-000145` (02:10 warehouse intrusion)
+  is genuine real evidence for TWO correctly-firing rules (`restricted_zone_intrusion` and
+  `perimeter_climbing`), but `GroundTruth.expected_alert_rule` (frozen `shared/models.py`) is a single
+  `str | None`, not a list — so only one can be labeled, and the other's alert is counted as a "false
+  alarm" by the metric, capping precision at 0.923 instead of a true 1.0. This is a metric/schema
+  artifact, not a data or pipeline defect. **TL recommendation (concurred by PM): not worth pursuing** —
+  `GroundTruth` is explicitly eval/test-only per SCHEMA.md's own comment, the gap is small and fully
+  understood/documented, and changing a frozen schema this late for one cosmetic eval point isn't worth
+  the review/regression risk. Recorded for the human in case they disagree.
