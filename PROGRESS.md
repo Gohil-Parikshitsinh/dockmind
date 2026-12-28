@@ -242,3 +242,11 @@ None.
 - Note for later rules-engine/pipeline work: `Frame.zone_id` (frame-level) is resolved from the *first*
   detection's zone when a frame has multiple detections in different zones, falling back to the
   telemetry zone only if there are no detections — flagged by TL for P3-5 awareness.
+- P4-1 (LLM provider chain, `agent/llm.py`+`agent/cache.py`) — DONE — commit 799c862. TL: 12/12 new
+  tests pass, 92 total green, offline/cache-hit/provider-fallthrough acceptance criteria independently
+  re-run with evidence. CRITICAL safety check passed: repo-wide grep confirms `agent/llm.py` is the only
+  LLM/HTTP call site (no stray httpx/requests/genai elsewhere), no secrets committed, mode gate defaults
+  to offline when `DOCKMIND_LLM_MODE` is unset. TL made one small in-scope fix: added the real
+  `agent/cache/` path to `.gitignore` (stale `agent/.cache/` entry was wrong). Note for P4-4/P4-6
+  reviews: `json_schema` param on `complete()` is accepted but not validated internally — callers must
+  validate the returned text against their own Pydantic models.

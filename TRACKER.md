@@ -20,7 +20,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P3-4 | Logger | sde-core | Must | P3-2 | TODO | |
 | P3-5 | Pipeline + persistence | sde-core | Must | P3-1, P3-3, P3-4 | TODO | |
 | P3-6 | Core scenario tests | sde-core | Must | P3-5 | TODO | |
-| P4-1 | LLM provider chain + cache + fallback | sde-agent | Should | – | IN_PROGRESS | wave 1 |
+| P4-1 | LLM provider chain + cache + fallback | sde-agent | Should | – | DONE | 799c862 |
 | P4-2 | Agent tools | sde-agent | Should | P3-5 | TODO | |
 | P4-3 | Summaries (one-sentence + hourly) | sde-agent | Should | P4-1, P4-2 | TODO | |
 | P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | TODO | |
