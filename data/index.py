@@ -495,3 +495,63 @@ def get_entity(conn: sqlite3.Connection, entity_id: str) -> dict | None:
     except Exception:
         logger.exception("get_entity: failed to read entity_id=%r", entity_id)
         return None
+
+
+# ---------------------------------------------------------------------------
+# Phase 4 (agent/summary.py, P4-3) append-only addition below this line.
+# Column mapping follows the `summaries` DDL created (empty) by init_db()
+# above -- see SCHEMA.md's "SQLite tables" section. Nothing above this line
+# is modified; this is a new function only (same append-only style as the
+# P3-5 section above).
+# ---------------------------------------------------------------------------
+
+
+def write_summary(
+    conn: sqlite3.Connection,
+    *,
+    scope: str,
+    start_ts: str | None,
+    end_ts: str | None,
+    text: str,
+    source: str,
+) -> bool:
+    """Insert one `summaries` row -- `scope` is a free-form label
+    (`agent/summary.py` uses `"hour"` for a per-hour summary and `"day"` for
+    the day-level summary composed from the hours), `start_ts`/`end_ts` are
+    ISO-8601 strings (or `None` when the summary spans "whatever is in the
+    DB", matching `agent.tools.get_summary()`'s own optional `start`/`end`).
+    `summaries.id` is left to SQLite's own rowid auto-assignment, so calling
+    this more than once (e.g. regenerating the day's hourly summaries) simply
+    appends new rows rather than requiring an upsert key -- `summaries` is a
+    log of generated summaries, not a single canonical row per scope/range.
+    Never raises: logs and returns False on a bad/malformed write."""
+    try:
+        conn.execute(
+            "INSERT INTO summaries (scope, start_ts, end_ts, text, source) VALUES (?, ?, ?, ?, ?)",
+            (scope, start_ts, end_ts, text, source),
+        )
+        conn.commit()
+        return True
+    except Exception:
+        logger.exception("write_summary: failed to write scope=%r start_ts=%r end_ts=%r", scope, start_ts, end_ts)
+        return False
+
+
+def list_summaries(conn: sqlite3.Connection, scope: str | None = None) -> list[dict]:
+    """Return summary rows as plain dicts, ordered by `start_ts` (then `id`
+    to keep insertion order stable for same-`start_ts` rows), optionally
+    filtered by `scope` (e.g. `"hour"` or `"day"`). Never raises -- returns
+    `[]` on error."""
+    try:
+        sql = "SELECT id, scope, start_ts, end_ts, text, source FROM summaries WHERE 1=1"
+        params: list = []
+        if scope:
+            sql += " AND scope = ?"
+            params.append(scope)
+        sql += " ORDER BY start_ts, id"
+        cur = conn.execute(sql, params)
+        cols = ["id", "scope", "start_ts", "end_ts", "text", "source"]
+        return [dict(zip(cols, row)) for row in cur.fetchall()]
+    except Exception:
+        logger.exception("list_summaries: query failed (scope=%r)", scope)
+        return []
