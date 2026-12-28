@@ -234,26 +234,23 @@ def get_logs(conn=Depends(get_conn)):
 def get_summary_endpoint(start: str | None = None, end: str | None = None, conn=Depends(get_conn)):
     """GET /api/summary -> `{"text": str, "source": "live"|"cached"|"fallback"}`.
 
-    Backed by `agent.tools.get_summary()`, itself a documented placeholder
-    until P4-3 (`agent/summary.py`) lands and starts writing real
-    LLM-authored prose into the `summaries` table -- it already returns
-    real, currently-queryable counts (never invented data), just not
-    natural-language text yet. This formats those counts into a plain
-    sentence. Its own `source="placeholder"` is surfaced here as
-    `"fallback"` (the closest of the three contract values -- deterministic,
-    no LLM involved) rather than inventing a 4th source value outside the
-    contract.
+    Backed by `agent.tools.get_summary()` (WIRE-2), which now forwards
+    directly onto `agent.summary.one_sentence_summary()` (P4-3) -- its
+    `{"text": str, "source": str}` return shape already matches this
+    endpoint's documented contract exactly, so no reshaping is needed.
+
+    One translation: `agent/summary.py` uses `source="deterministic"` for
+    its offline/no-rephrase case (and on any rejected live rephrase), which
+    is its own internal, good-reason vocabulary -- not one of this
+    endpoint's three documented contract values. Map it to `"fallback"`
+    here (the closest contract value -- deterministic, no LLM involved)
+    so the external API contract stays exactly `live|cached|fallback` per
+    ARCHITECTURE.md §4, without needing any change to the already-approved
+    `agent/summary.py`.
     """
     data = _get_summary(conn, start=start, end=end)
-    if "error" in data:
-        return {"text": f"summary unavailable: {data['error']}", "source": "fallback"}
-    text = (
-        f"{data['frame_count']} frame(s), {data['entity_count']} known entit(y/ies), "
-        f"{data['alert_count']} alert(s) in range "
-        f"(by severity: {data['alert_count_by_severity'] or 'none'}); "
-        f"objects seen: {data['detection_object_counts'] or 'none'}."
-    )
-    return {"text": text, "source": "fallback"}
+    source = "fallback" if data.get("source") in ("deterministic", "error") else data.get("source")
+    return {"text": data["text"], "source": source}
 
 
 class AskBody(BaseModel):

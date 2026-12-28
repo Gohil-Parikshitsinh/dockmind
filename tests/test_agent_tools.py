@@ -165,34 +165,46 @@ def test_list_alerts_never_raises_on_bad_connection():
 
 
 # ===========================================================================
-# get_summary
+# get_summary (WIRE-2: real agent.summary.one_sentence_summary(), not the
+# old P4-2 raw-counts placeholder)
 # ===========================================================================
-def test_get_summary_returns_sensible_nonempty_counts(day1_conn):
+def test_get_summary_returns_real_one_sentence_shape(day1_conn):
     summary = get_summary(day1_conn)
     assert isinstance(summary, dict)
-    assert summary["frame_count"] > 0
-    assert summary["entity_count"] > 0
-    assert summary["alert_count"] > 0
-    assert sum(summary["detection_object_counts"].values()) > 0
-    assert sum(summary["alert_count_by_severity"].values()) == summary["alert_count"]
+    assert set(summary.keys()) == {"text", "source"}
+    assert isinstance(summary["text"], str) and len(summary["text"]) > 0
+    assert summary["text"].rstrip().endswith(".")
+    assert summary["source"] == "deterministic"  # offline default, no use_llm=True
     json.dumps(summary)
 
 
-def test_get_summary_counts_match_other_tools(day1_conn):
-    summary = get_summary(day1_conn)
-    assert summary["entity_count"] == len(list_entities(day1_conn))
-    assert summary["alert_count"] == len(list_alerts(day1_conn))
+def test_get_summary_matches_one_sentence_summary_directly(day1_conn):
+    """get_summary() is a thin forward to agent.summary.one_sentence_summary()
+    -- same conn/start/end in, same `{"text", "source"}` dict out."""
+    from agent.summary import one_sentence_summary
+
+    assert get_summary(day1_conn) == one_sentence_summary(day1_conn)
+
+
+def test_get_summary_honours_start_end_window(day1_conn):
+    """A scoped start/end window takes the direct-query path in
+    agent/summary.py (not the hour-composition path) but still returns the
+    same `{"text", "source"}` shape."""
+    summary = get_summary(day1_conn, start="2026-12-28T00:00:00+05:30", end="2026-12-28T23:59:59+05:30")
+    assert isinstance(summary, dict)
+    assert set(summary.keys()) == {"text", "source"}
+    assert isinstance(summary["text"], str) and len(summary["text"]) > 0
 
 
 def test_get_summary_never_raises_on_bad_connection():
-    # Every data/index.py query already catches its own exceptions and
-    # returns an empty-shaped result for conn=None, so get_summary() doesn't
-    # hit its own except branch here -- it just comes back with real zeroed
-    # counts rather than an error dict. Either way it must never raise and
-    # must stay JSON-serialisable.
+    # agent.summary.one_sentence_summary() itself never raises (every
+    # agent/tools.py call it makes already catches its own exceptions and
+    # returns an empty-shaped result for conn=None, and its own
+    # write_summary() persistence failure is caught internally) -- so
+    # get_summary(None) comes back with a real degraded sentence, not an
+    # error dict. Either way it must never raise and must stay
+    # JSON-serialisable.
     summary = get_summary(None)
     assert isinstance(summary, dict)
-    assert summary["frame_count"] == 0
-    assert summary["entity_count"] == 0
-    assert summary["alert_count"] == 0
+    assert set(summary.keys()) == {"text", "source"}
     json.dumps(summary)

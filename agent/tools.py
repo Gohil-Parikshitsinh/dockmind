@@ -129,62 +129,29 @@ def list_alerts(
 
 
 def get_summary(conn: sqlite3.Connection, start: str | None = None, end: str | None = None) -> dict:
-    """Best-effort summary stand-in until P4-3 (`agent/summary.py`) lands and
-    starts populating the `summaries` table. There is no backing
-    `data/index.py` function yet for this task, so this computes a
-    JSON-serialisable dict of real, currently-queryable counts -- never
-    invented/fake data -- from `search_frames()`/`list_alerts()`/
-    `list_entities()` over the same optional `start`/`end` window:
+    """Real one-sentence summary (WIRE-2): thin wrapper over
+    `agent.summary.one_sentence_summary()` (P4-3, commit 7077482), which this
+    function was always meant to be superseded by -- this was a documented
+    raw-counts PLACEHOLDER (`source: "placeholder"`) built in P4-2 before
+    `agent/summary.py` existed; that module is now built, tested and
+    approved, so this just forwards to it and returns its result directly.
 
-      {
-        "frame_count": int,                     # frames in [start, end]
-        "detection_object_counts": {cls: int},   # across those frames
-        "entity_count": int,                     # total known entities
-        "alert_count": int,                      # alerts in [start, end]
-        "alert_count_by_severity": {sev: int},
-        "start": start, "end": end,
-        "source": "placeholder",                 # stand-in, not P4-3's real summary
-      }
-
-    `detection_object_counts` is derived by calling `search_frames()` once
-    per frame in range and counting... deliberately NOT done that way (would
-    be O(frames) extra queries); instead this counts detections directly via
-    `data.index.query_frames(object=<cls>)` once per known `ObjectClass`
-    value, intersected with the frame set in range. Never raises -- returns
-    an error-shaped dict (`{"error": ..., "source": "placeholder"}`) on
-    failure rather than raising.
+    Returns `{"text": str, "source": str}` -- `text` a single grounded
+    sentence (e.g. "Over the day the drone logged ... raising N alerts (M
+    critical)."), `source` one of `"deterministic"` or an `agent/llm.py`
+    live-mode rephrase source (never invented text; see
+    `agent/summary.py::one_sentence_summary()`'s own docstring for the full
+    grounding contract). Never raises -- `one_sentence_summary()` itself
+    never raises (any persistence failure is logged internally and the
+    computed `{"text", "source"}` dict is still returned); this wrapper adds
+    its own belt-and-braces try/except purely to honour this module's
+    never-raise contract for a bad/closed `conn`, returning a safe
+    error-shaped `{"text": str, "source": "error"}` dict in that case.
     """
     try:
-        frames = search_frames(conn, start=start, end=end)
-        frame_ids_in_range = {f["frame_id"] for f in frames}
+        from agent.summary import one_sentence_summary
 
-        from shared.models import ObjectClass
-
-        detection_object_counts: dict[str, int] = {}
-        for cls in ObjectClass:
-            cls_frames = search_frames(conn, start=start, end=end, object=cls.value)
-            count = len(cls_frames)
-            if count:
-                detection_object_counts[cls.value] = count
-
-        entities = list_entities(conn)
-        alerts = list_alerts(conn, start=start, end=end)
-        alert_count_by_severity: dict[str, int] = {}
-        for a in alerts:
-            sev = a.get("severity")
-            if sev:
-                alert_count_by_severity[sev] = alert_count_by_severity.get(sev, 0) + 1
-
-        return {
-            "frame_count": len(frame_ids_in_range),
-            "detection_object_counts": detection_object_counts,
-            "entity_count": len(entities),
-            "alert_count": len(alerts),
-            "alert_count_by_severity": alert_count_by_severity,
-            "start": start,
-            "end": end,
-            "source": "placeholder",
-        }
+        return one_sentence_summary(conn, start=start, end=end)
     except Exception:
-        logger.exception("get_summary: failed to compute placeholder summary (start=%r end=%r)", start, end)
-        return {"error": "get_summary failed", "source": "placeholder", "start": start, "end": end}
+        logger.exception("get_summary: failed to compute summary (start=%r end=%r)", start, end)
+        return {"text": "summary unavailable", "source": "error"}
