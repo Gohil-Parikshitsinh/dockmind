@@ -584,3 +584,11 @@ Full suite (clean serial run): 288 passed.
   (one-invalid-item-dropped-alone, single-object-promoted-to-list) to confirm they're genuine, not just
   asserting on test names. Full suite: 391 passed (the transient WIRE-2-related failure seen mid-review
   resolved once WIRE-2's second half landed concurrently).
+- WIRE-2 (wire real summary end-to-end, `agent/tools.py`+`api/routes.py`) — DONE — commit 2cd45d0.
+  Two-SDE coordinated task: sde-agent's half alone would have left `api/routes.py` crashing
+  (`KeyError: 'frame_count'`, confirmed by a real failing test), so the PM dispatched a second,
+  coordinated sde-fullstack task for `api/routes.py` before any review. TL independently re-ran the
+  manual `/api/summary` hit and confirmed it matches exactly. Full suite: 391 passed.
+
+**Wave 10 complete. All SDE/Team-Lead work (Phases 3-6, all Must/Should/Could tasks) is DONE.**
+`pytest -q` → 391 passed. Remaining: P6-4 (report draft) and P6-5 (video script), both PM-owned.
