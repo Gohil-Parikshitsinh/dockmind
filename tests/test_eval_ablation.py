@@ -12,8 +12,10 @@ THIS dataset — see eval/ablation.md's "No review routing" interpretation).
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -183,23 +185,44 @@ def test_cli_writes_valid_json_and_markdown():
     """Acceptance criterion: all 4 configs run and the table is generated
     from real numbers -- actually runs the module as a subprocess (real
     end-to-end check of `python -m eval.ablation`, same style as
-    tests/test_eval_run_eval.py's CLI test)."""
-    proc = subprocess.run(
-        [sys.executable, "-m", "eval.ablation"],
-        cwd=REPO_ROOT,
-        capture_output=True,
-        text=True,
-        timeout=120,
-    )
-    assert proc.returncode == 0, proc.stderr
+    tests/test_eval_run_eval.py's CLI test).
+
+    Redirects output via `EVAL_ABLATION_OUTPUT_DIR` (see eval/ablation.py) to
+    a throwaway temp dir instead of the real `eval/ablation.json`/
+    `eval/ablation.md` paths: those two files are tracked in git (committed
+    at f5418a2, a deliberate "run-once-and-commit" artifact per
+    ARCHITECTURE.md §8), and every run of this test produces small
+    timing-dependent numeric diffs (e.g. processing-speed ms/frame) that
+    would otherwise leave the working tree dirty after every `pytest`
+    invocation. This still really invokes `python -m eval.ablation` as a
+    subprocess with no code path skipped -- only the output location moves."""
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        env = dict(os.environ)
+        env["EVAL_ABLATION_OUTPUT_DIR"] = tmp_dir
+        proc = subprocess.run(
+            [sys.executable, "-m", "eval.ablation"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            timeout=120,
+            env=env,
+        )
+        assert proc.returncode == 0, proc.stderr
+
+        json_path = Path(tmp_dir) / "ablation.json"
+        md_path = Path(tmp_dir) / "ablation.md"
+        assert json_path.exists()
+        assert md_path.exists()
+
+        data = json.loads(json_path.read_text())
+        assert set(data.keys()) == set(CONFIGS)
+        for name in CONFIGS:
+            assert data[name]["config"] == name
+
+        md_text = md_path.read_text()
+        assert "| Metric |" in md_text
+        assert str(data["full_system"]["counts"]["alerts_total"]) in md_text
+
+    # The real, tracked artifacts must be untouched by this test run.
     assert ABLATION_JSON_PATH.exists()
     assert ABLATION_MD_PATH.exists()
-
-    data = json.loads(ABLATION_JSON_PATH.read_text())
-    assert set(data.keys()) == set(CONFIGS)
-    for name in CONFIGS:
-        assert data[name]["config"] == name
-
-    md_text = ABLATION_MD_PATH.read_text()
-    assert "| Metric |" in md_text
-    assert str(data["full_system"]["counts"]["alerts_total"]) in md_text

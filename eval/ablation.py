@@ -47,6 +47,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import tempfile
 import time
 from contextlib import contextmanager
@@ -69,8 +70,17 @@ from eval.metrics import (
 
 logger = logging.getLogger(__name__)
 
-ABLATION_JSON_PATH = Path(__file__).resolve().parent / "ablation.json"
-ABLATION_MD_PATH = Path(__file__).resolve().parent / "ablation.md"
+# `EVAL_ABLATION_OUTPUT_DIR` lets a caller (namely
+# tests/test_eval_ablation.py's CLI subprocess test) redirect where the CLI
+# entry point below writes its two output files, so that test can really
+# invoke `python -m eval.ablation` as a subprocess and really check
+# well-formed JSON/markdown output WITHOUT perturbing the real, tracked
+# `eval/ablation.json`/`eval/ablation.md` committed at f5418a2. Unset (the
+# normal/real-world case), this resolves to exactly the same `eval/` dir as
+# before -- `python -m eval.ablation` run for real is unaffected.
+_OUTPUT_DIR = Path(os.environ.get("EVAL_ABLATION_OUTPUT_DIR") or Path(__file__).resolve().parent)
+ABLATION_JSON_PATH = _OUTPUT_DIR / "ablation.json"
+ABLATION_MD_PATH = _OUTPUT_DIR / "ablation.md"
 _SCENARIOS_DIR = Path(__file__).resolve().parents[1] / "data" / "scenarios"
 
 CONFIGS: list[str] = ["full_system", "no_entity_memory", "no_cooldown_dedup", "no_review_routing"]
