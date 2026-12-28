@@ -333,6 +333,80 @@ def test_frame_only_rule_fires_exactly_once_for_a_frame_with_both_telemetry_and_
 
 
 # ===========================================================================
+# FIX-2 regression: `detections.entity_id` must be persisted, not left NULL.
+# `EntityStore.observe()` back-fills `Detection.entity_id` in place, but the
+# pipeline used to call `write_detections()` BEFORE `observe()` ran, so the
+# in-memory back-fill never made it into the DB row. Fixed by resolving every
+# detection to an entity first, then persisting the frame's detections once
+# every `Detection.entity_id` in the frame is already set.
+# ===========================================================================
+def test_known_vehicle_frame_persists_its_entity_id(tmp_path):
+    """The 12:00 Blue Ford F150 at the garage is frame seq 37 / frame_id
+    F-000037 (same frame `test_one_bad_frame_does_not_crash_the_run` above
+    already uses; day1.yaml's own ground truth marks it `expected_classes:
+    [truck]`, `expected_entity` non-null). The persisted `detections.
+    entity_id` for that frame's one detection must be non-null and must
+    match a real, existing vehicle entity row (the exact `VEH-NNN` value
+    depends on how many vehicle entities the full day1.yaml run has already
+    created by 12:00, so it's cross-checked against `get_entity()`/
+    `list_entities()` rather than hardcoded)."""
+    from data.index import get_entity, list_entities
+
+    db_path = tmp_path / "day1.db"
+    result = run_scenario("day1", db_path=db_path)
+    assert result.frames_failed == 0
+
+    conn = init_db(db_path)
+    try:
+        row = get_frame(conn, "F-000037")
+        assert row is not None
+        assert len(row["detections"]) == 1
+        det = row["detections"][0]
+        assert det["cls"] == "truck"
+
+        entity_id = det["entity_id"]
+        assert entity_id is not None
+        assert entity_id.startswith("VEH-")
+
+        entity = get_entity(conn, entity_id)
+        assert entity is not None
+        assert entity["cls"] == "truck"
+
+        # Cross-check against list_entities() too: the id must appear there,
+        # not just be readable via the single-entity lookup.
+        all_ids = {e["entity_id"] for e in list_entities(conn)}
+        assert entity_id in all_ids
+    finally:
+        conn.close()
+
+
+def test_most_resolved_detections_persist_a_non_null_entity_id(tmp_path):
+    """Broader than the single hand-picked frame above: after a full day1.yaml
+    run, every persisted detection row that has a real class (`cls` is not
+    null/empty -- i.e. it's a genuine sighting `EntityStore.observe()` was
+    called on, per `core/pipeline.py`'s per-frame flow) must also carry a
+    non-null `entity_id`. Before the FIX-2 reorder this was 0 of N; after the
+    fix it must be ALL of them, since every detection in `fused.detections`
+    is run through `observe()` before its frame's detections are written."""
+    db_path = tmp_path / "day1.db"
+    run_scenario("day1", db_path=db_path)
+
+    conn = sqlite3.connect(str(db_path))
+    try:
+        total_with_cls = conn.execute(
+            "SELECT COUNT(*) FROM detections WHERE cls IS NOT NULL AND cls != ''"
+        ).fetchone()[0]
+        total_resolved = conn.execute(
+            "SELECT COUNT(*) FROM detections "
+            "WHERE cls IS NOT NULL AND cls != '' AND entity_id IS NOT NULL"
+        ).fetchone()[0]
+        assert total_with_cls > 0  # sanity: day1.yaml really has resolvable detections
+        assert total_resolved == total_with_cls
+    finally:
+        conn.close()
+
+
+# ===========================================================================
 # db_path is keyword-only / required
 # ===========================================================================
 def test_db_path_is_required_keyword_argument():

@@ -10,27 +10,35 @@ Flow per frame (`run_scenario()`'s main loop), in this fixed order:
   1. `data.parser.parse_frame(raw_frame)` -> `list[Detection]` (0 or 1 today).
   2. `core.fusion.fuse(raw_frame, detections, telemetry)` -> fused `Frame`
      (nearest-telemetry match, zone fallback, confidence adjustment).
-  3. `data.index.write_frame()` + `write_detections()` for the fused frame.
-  4. A frame/telemetry-only `RulesEngine.evaluate()` call (`detection=None,
+  3. For every detection in the fused frame (if any), `core.memory.
+     EntityStore.observe()` -> `(Entity, list[Event])`, captured per
+     detection for re-use in step 6 below. `observe()` back-fills
+     `Detection.entity_id` **in place** on the fused frame's own `Detection`
+     objects (FIX-2: this must run BEFORE step 4's `write_detections()`,
+     or the persisted `detections.entity_id` column is always `NULL` even
+     though the in-memory object was updated).
+  4. `data.index.write_frame()` + `write_detections()` for the fused frame —
+     now with every resolvable detection's `entity_id` already back-filled
+     by step 3.
+  5. A frame/telemetry-only `RulesEngine.evaluate()` call (`detection=None,
      entity=None`) so telemetry-gated rules (`low_battery_away_from_dock`,
      `telemetry_loss`) fire even on frames with zero detections — per
      `core.rules_engine`'s own documented calling contract ("once more per
      frame in addition to the per-detection calls").
-  5. For each detection in the fused frame: `core.memory.EntityStore.observe()`
-     -> `(Entity, list[Event])`; `write_entity()` + one `write_event()` per
-     event; `core.logger.EntryLogger.log_for_observation()` -> optional
-     `LogLine` written via `write_log()`; then a second, detection-gated
-     `RulesEngine.evaluate()` call for rules keyed on `when.cls`/`activity`/
-     dwell/count.
-  6. Every `Alert` returned by either `evaluate()` call is written via
+  6. For each (detection, entity, events) captured in step 3: `write_entity()`
+     + one `write_event()` per event; `core.logger.EntryLogger.
+     log_for_observation()` -> optional `LogLine` written via `write_log()`;
+     then a second, detection-gated `RulesEngine.evaluate()` call for rules
+     keyed on `when.cls`/`activity`/dwell/count.
+  7. Every `Alert` returned by either `evaluate()` call is written via
      `data.index.write_alert()` — an `INSERT OR REPLACE`, so a cooldown-
      merged/escalated alert (same `alert_id`, mutated in place by the
      engine) is just re-written, never duplicated — EXCEPT for a rule whose
      `when` is `None` (frame/telemetry-only: `low_battery_away_from_dock`,
      `telemetry_loss`). `RulesEngine._matches_when()` returns `True` for such
      a rule regardless of `detection`/`entity`, so it already fired (if it
-     was going to) via step 4's frame-level call; the per-detection call in
-     step 5 would re-match it under a *different*, detection-keyed
+     was going to) via step 5's frame-level call; the per-detection call in
+     step 6 would re-match it under a *different*, detection-keyed
      `dedup_key` and produce an exact-duplicate alert row for the same real
      condition. `run_scenario()` computes the set of such rule ids once, up
      front, from `rules_engine.rules` (`{r.id for r in rules if r.when is
@@ -257,20 +265,31 @@ def run_scenario(
             fused = fuse(raw_frame, detections, telemetry)
             nearest_tp = _nearest_telemetry(fused.ts, telemetry)
 
+            # FIX-2: resolve every detection to an entity BEFORE persisting
+            # the frame's detections row. `EntityStore.observe()` back-fills
+            # `Detection.entity_id` in place on each `Detection` object in
+            # `fused.detections`, so by the time `write_detections()` runs
+            # below, the DB column is populated instead of always NULL. The
+            # `(entity, events)` pair is captured here and reused in the
+            # per-detection loop further down so `observe()` is never called
+            # twice for the same detection (see module docstring steps 3/6).
+            observations = [
+                (det, *entity_store.observe(det, fused.ts, fused.frame_id)) for det in fused.detections
+            ]
+
             write_frame(conn, fused)
             result.detections_written += write_detections(conn, fused.frame_id, fused.detections)
             _emit(on_event, "frame", fused)
 
             # Frame/telemetry-only rules fire once per frame regardless of
-            # detection count (see module docstring step 4).
+            # detection count (see module docstring step 5).
             frame_alerts = rules_engine.evaluate(
                 fused, detection=None, entity=None, events=[], now=fused.ts, telemetry=nearest_tp
             )
             for alert in frame_alerts:
                 _write_alert(conn, alert, seen_alert_ids, result, on_event)
 
-            for det in fused.detections:
-                entity, events = entity_store.observe(det, fused.ts, fused.frame_id)
+            for det, entity, events in observations:
                 if entity.entity_id not in seen_entity_ids:
                     seen_entity_ids.add(entity.entity_id)
                     result.entity_ids.append(entity.entity_id)
