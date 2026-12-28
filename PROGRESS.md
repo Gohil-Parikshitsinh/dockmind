@@ -556,3 +556,16 @@ Full suite (clean serial run): 288 passed.
   diff leaked) — confirmed `agent.qa.ask()`'s own normalization handles it gracefully (200, clean
   fallback, no crash), making the SDE's minimal-fix judgment call sound. Full suite: 360 passed. The
   dashboard's "Ask the agent" feature is now fully live end-to-end for the demo.
+- P4-8 (pattern-of-life baseline, `agent/baseline.py`) — DONE — commit 27fdf70. TL independently ran
+  `generate_normal_days()` twice and confirmed byte-identical output (genuinely deterministic) and
+  confirmed by construction (not by chance) zero activity lands in night hours. Independently queried a
+  fresh day1 DB for the real 01:30 alert (confirmed exact zone/ts match) and independently verified WHY
+  no alert exists for the 09:15 daytime delivery van (read the real rule conditions: unknown_vehicle_night's
+  time_window excludes daytime, repeat_vehicle needs count_gt>1 and this van only visits once) —
+  confirming the SDE's synthetic-Alert test workaround for that case is legitimate, not gaming a
+  nonexistent row. TL judged the "did not reuse data/generator.py" design decision reasonable given the
+  acceptance criteria's actual requirements. Minor non-blocking note: the zone display-name derivation
+  (`zone_id.replace("_"," ")`) only coincidentally matches `site.yaml`'s real display names for the two
+  zones actually tested (`loading_dock`, `main_gate`) — would be wrong for `perimeter_east`/`dock`. Full
+  suite: 378 passed (3 failures seen mid-review were P4-6's own in-progress uncommitted work, resolved
+  once P4-6 landed).

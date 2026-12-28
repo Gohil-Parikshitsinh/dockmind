@@ -30,7 +30,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P4-5 | Recommendations | sde-agent | Should | P3-3 | DONE | e593a69 |
 | P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | IN_PROGRESS | wave 9 |
 | P4-7 | LLM extraction hook | sde-agent | Could | P4-1 | TODO | |
-| P4-8 | Pattern-of-life baseline | sde-agent | Could | P3-5 | IN_PROGRESS | wave 9 |
+| P4-8 | Pattern-of-life baseline | sde-agent | Could | P3-5 | DONE | 27fdf70 |
 | P5-1 | REST endpoints + status endpoint + startup seed | sde-fullstack | Must | P3-5 | DONE | fdf7a38 |
 | P5-2 | Live replay + SSE | sde-fullstack | Should | P5-1 | DONE | 6f442c3 |
 | P5-3 | Wire dashboard to real API | sde-fullstack | Must | P5-1 | DONE | 1bbb7e1 |
