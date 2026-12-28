@@ -16,7 +16,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 |---|---|---|---|---|---|---|
 | P3-1 | Telemetry fusion | sde-core | Must | – | DONE | f7539e0 |
 | P3-2 | Entity memory | sde-core | Must | – | DONE | 5256c60 |
-| P3-3 | Rules engine + rules (AI-generated component) | sde-core | Must | P3-2 | IN_PROGRESS | wave 2 |
+| P3-3 | Rules engine + rules (AI-generated component) | sde-core | Must | P3-2 | DONE | 0114ea9 |
 | P3-4 | Logger | sde-core | Must | P3-2 | DONE | 08041bb |
 | P3-5 | Pipeline + persistence | sde-core | Must | P3-1, P3-3, P3-4 | TODO | |
 | P3-6 | Core scenario tests | sde-core | Must | P3-5 | TODO | |

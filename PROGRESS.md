@@ -272,3 +272,26 @@ None.
   as `EntityStore`) — if the pipeline restarts mid-run against a non-empty DB, a pre-existing entity's
   first post-restart sighting would log again; P3-5 should either accept this or seed
   `EntryLogger`/`EntityStore` state from `data/index.py` on startup.
+- P3-3 (rules engine, `core/rules_engine.py` + `core/rules/*.yaml`) — DONE — commit 0114ea9. **This is
+  the required AI-generated component.** TL: 34/34 new tests pass, 147 total green. All 9 rules
+  fire/non-fire tested; midnight-crossing, cooldown/dedup (occurrences>1, not duplicated),
+  escalation-after-N, needs_review routing, guard-at-night/delivery-van-daytime suppression, and all 3
+  SCHEMA.md literal message strings verified character-for-character by TL independently (not taken on
+  the SDE's word). Clock source confirmed by reading the code: every time comparison uses the passed-in
+  `now`/`ts`, no `datetime.now()` anywhere. Confirmed sole `Alert(...)` construction site in the repo
+  (product code) besides test fixtures — rules alone own alerts, no LLM call in this file, no read of
+  `frame.description`/raw text.
+  **RuleSpec extensions (TL ruling — not schema change requests):** the SDE's `RuleSpec` (lives in
+  `core/`, per the phase file's own design, distinct from frozen `shared/models.py`) adds two optional
+  YAML sub-keys beyond SCHEMA.md's one shown example: `when.activity` (needed for `person_down`/
+  `perimeter_climbing`, both explicitly activity-gated rules the phase file itself requires — filters
+  on `Detection.activity`, a field that already exists in the frozen schema, adds no new data) and
+  `telemetry.gap_gt_s` (SCHEMA.md's own telemetry example is prefixed "e.g.", i.e. explicitly
+  non-exhaustive). TL verified both are confined entirely to `core/rules_engine.py`'s own Pydantic
+  models with zero edits to `shared/models.py` or `SCHEMA.md`. Treated as in-scope design choices, not
+  logged as schema change requests.
+  Follow-up note for P3-5 (pipeline): `_resolve_zone()` prefers `detection.zone_id` over
+  `telemetry.zone_id` when both are present — if P3-5 ever calls `evaluate()` for a telemetry-only rule
+  while also passing a detection with its own zone, the alert's rendered `{zone}` would reflect the
+  detected object's zone, not the drone's position. Not exercised by current tests; worth a sanity check
+  when wiring the real per-frame call pattern.

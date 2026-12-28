@@ -398,3 +398,27 @@ Known limitations: none | list
 
 (Outcome, corrections and any CHANGES_REQUESTED rounds will be appended here once the SDE hands off
 and the Team Lead reviews it.)
+
+**Outcome:** APPROVED by Team Lead on the first round (commit `0114ea9`), 34/34 new tests, 147 total
+green. The Team Lead independently re-verified (not just trusted the SDE's self-check): all 9
+rules' firing/non-firing behaviour, midnight-crossing time windows, cooldown/dedup/escalation,
+needs_review confidence routing, and all 3 SCHEMA.md literal message strings character-for-character;
+confirmed by reading the code (not the docstring) that every time comparison uses the simulation clock
+(`now`/`ts`), never `datetime.now()`; confirmed this is the sole `Alert(...)` construction site added
+to the repo and that the file never reads `frame.description`/raw text.
+
+**What was corrected/clarified, not generated wrong:** the SDE extended its own `RuleSpec` (which lives
+in `core/`, not `shared/models.py`, per the phase file's own design) with two additive, optional YAML
+sub-keys not shown in SCHEMA.md's one example rule: `when.activity` (to express the `person_down` and
+`perimeter_climbing` rules the brief itself names as activity-gated — filters on the already-frozen
+`Detection.activity` field, adds no new data) and `telemetry.gap_gt_s` (for `telemetry_loss`; SCHEMA.md's
+own telemetry example is prefixed "e.g.", i.e. explicitly non-exhaustive). The PM and Team Lead both
+reviewed this and ruled it an in-scope `core/`-internal design choice, not a frozen-schema violation —
+no edit was made to `shared/models.py` or `SCHEMA.md` itself, so this is recorded here for transparency
+rather than under "Schema change requests."
+
+**Known, accepted limitations (not fixed, judged acceptable for this demo):** `dwell_gt_s`/`count_gt`
+are checked against `Entity.total_dwell_s`/`visit_count` (cumulative across the whole simulated day)
+since `Entity`'s frozen shape has no per-current-stay dwell field; a rolling-cooldown alert's `ts` is
+bumped to the latest trigger's `ts` (re-arming the cooldown window each repeat) as a documented reading
+of "within cooldown_s of the existing alert."
