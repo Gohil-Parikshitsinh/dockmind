@@ -592,3 +592,15 @@ Full suite (clean serial run): 288 passed.
 
 **Wave 10 complete. All SDE/Team-Lead work (Phases 3-6, all Must/Should/Could tasks) is DONE.**
 `pytest -q` → 391 passed. Remaining: P6-4 (report draft) and P6-5 (video script), both PM-owned.
+
+## Final docs (PM)
+- P6-4 (report draft, `docs/report_draft.md`) — DONE. Every number regenerated fresh via
+  `python -m eval.run_eval && python -m eval.ablation && python -m eval.qa_eval` and cross-checked
+  against `eval/results.json`/`eval/ablation.json`; example alerts/logs/Q&A answers pulled from a real
+  `run_scenario("day1")` run, not invented. Includes the ground-truth co-firing-rule schema caveat, the
+  FIX-1 person-re-ID bug fix, and the P3-5 TL rejection, all as real, traceable facts.
+- P6-5 (video script, `docs/video_script.md`) — DONE. ~80% demo / ~20% process per SPEC.md §7, with
+  timestamps and on-screen actions; the TL rejection example is the real P3-5 round-1 CHANGES_REQUESTED
+  case (duplicate low_battery/telemetry_loss alerts), copied from `reviews/REVIEW_LOG.md`/`PROMPT_LOG.md`.
+
+**ALL TRACKER.md TASKS ARE NOW DONE.** Final `pytest -q` → **391 passed**, 0 failed, 0 network calls.
