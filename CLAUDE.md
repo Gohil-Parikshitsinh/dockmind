@@ -8,6 +8,8 @@ Project: FlytBase hiring assignment — Drone Security Analyst Agent.
 3. `SCHEMA.md` — FROZEN data contract
 
 ## Rules
+- Time window is 2 days from receipt of the assignment. Generated code must be understood and owned,
+  not just pasted in — the assignment explicitly disqualifies apparent plagiarism.
 - Follow `SCHEMA.md` exactly. **Never change it or `shared/models.py`.** If you need a change, stop and tell me.
 - Work only in the folder your thread owns (see ARCHITECTURE.md §3). Don't edit other folders.
 - Don't swap the tech stack.
