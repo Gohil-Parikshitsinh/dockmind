@@ -273,20 +273,8 @@ def test_metrics_returns_real_file_contents(client, monkeypatch, tmp_path):
 
 
 # ---------------------------------------------------------------------------
-# /api/run, /api/stream -- bare 501 stubs (P5-2 not built yet)
-# ---------------------------------------------------------------------------
-def test_run_stub_returns_501(client):
-    c, _ = client
-    resp = c.post("/api/run")
-    assert resp.status_code == 501
-
-
-def test_stream_stub_returns_501(client):
-    c, _ = client
-    resp = c.get("/api/stream")
-    assert resp.status_code == 501
-
-
+# /api/run, /api/stream -- P5-2 replaced the bare 501 stubs with real live
+# replay + SSE. See tests/test_api_sse.py for their tests.
 # ---------------------------------------------------------------------------
 # /health and the static mount must still work exactly as before.
 # ---------------------------------------------------------------------------
