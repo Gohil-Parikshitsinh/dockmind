@@ -382,3 +382,23 @@ sequenced strictly before P3-6. P3-6 TRACKER dep updated to `P3-5, FIX-1`.
   empty" check has a theoretical race under multiple concurrent worker processes against the same
   db_path — irrelevant for a single-process demo container; routed as a one-line note for whoever
   finalizes deploy config (P5-4), not its own task.
+- P3-6 (core scenario tests, `tests/test_core_scenario.py`) — DONE — commit 5f5737b. TL independently
+  re-verified all 10 SPEC.md §4 rows by hand against the real rule definitions (not just trusting the
+  SDE): repeat_vehicle is genuinely INFO with "visit_count 2" in its explanation; low_battery escalates
+  high→critical at occurrence 2 (safety.yaml's `escalate_after: 2`); loitering is ONE alert (not 5),
+  `occurrences=5`, escalates to critical (security.yaml's `escalate_after: 3`); restricted-zone and
+  fire_smoke are both genuinely CRITICAL; the out-of-order frame (seq 36, ts 11:05, physically after
+  seq 35 in the YAML) was independently confirmed in the raw file and lands correctly in ts order.
+  Full suite `pytest -q` → **234 passed**.
+
+**PHASE 3 COMPLETE** (P3-1..P3-6, FIX-1, FIX-2 all DONE). The required AI-generated component (P3-3
+rules engine) is logged verbatim in PROMPT_LOG.md.
+
+**Assumption (recorded per TL recommendation, not fixed — scored against no R1-R11 requirement or
+SPEC exact-format string):** a repeat-firing alert's `message` field reflects the FIRST-fire time (when
+the rule first matched), while `ts`/`occurrences`/`severity`/`evidence_frames`/`explanation` reflect the
+LATEST state as cooldown-merges/escalations happen. SPEC.md §4 row 6's illustrative "00:01" text
+predates day1.yaml's exact minute-by-minute numbers (the real first-fire time is 23:56) and was never a
+literal assertion. Re-rendering `message` on every escalation would lose the "when did this first
+become suspicious" timestamp, which is arguably worse for an operator dashboard — left as-is by design,
+not a known bug.
