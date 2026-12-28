@@ -471,3 +471,24 @@ note · 10. Ask tab graceful 501 · 11. Draft-a-rule graceful 501 · 12. offline
   idempotency guard is genuinely atomic (no `await` between check and set) and the per-request
   short-lived-connection change doesn't regress any of P5-1's 22 already-approved endpoint tests. Full
   suite: 288 passed, no leftover uvicorn subprocess.
+- P6-2 (ablation study, `eval/ablation.py`) — DONE — commit f5418a2. TL independently re-ran all 4
+  configs into a scratch dir and confirmed the regenerated JSON matches the committed file exactly;
+  read the real monkeypatch targets in `core/memory.py`/`core/rules_engine.py` to confirm they're the
+  genuine methods/functions being neutered (not just trusting the SDE's description), and confirmed all
+  3 monkeypatches are properly restored. Confirmed the `no_review_routing` null result is genuine (all
+  13 real day1 alert confidences are 0.8-1.0, already above the 0.6 threshold) via an independent query,
+  with a separate synthetic test proving the harness mechanism itself works correctly.
+
+**Real 4-config ablation table (confirmed, for the Overnight Report):**
+| Metric | Full | No memory | No cooldown | No review routing |
+|---|---|---|---|---|
+| Alerts total | 13 | 11 | 18 | 13 |
+| Alerts created/updated | 13/5 | 11/1 | 18/0 | 13/5 |
+| needs_review | 0 | 0 | 0 | 0 |
+| Entities created | 77 | 84 | 77 | 77 |
+| Alert precision | 92.3% | 90.9% | 94.4% | 92.3% |
+| Alert recall | 100.0% | 64.7% | 100.0% | 100.0% |
+| False alarms/hr | 0.05 | 0.05 | 0.05 | 0.05 |
+| Entity re-ID accuracy | 100.0% | 0.0% | 100.0% | 100.0% |
+
+Full suite (clean serial run): 288 passed.
