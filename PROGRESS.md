@@ -295,3 +295,13 @@ None.
   while also passing a detection with its own zone, the alert's rendered `{zone}` would reflect the
   detected object's zone, not the drone's position. Not exercised by current tests; worth a sanity check
   when wiring the real per-frame call pattern.
+
+## Wave 3
+- P4-5 (recommendation enrichment, `agent/recommend.py`) — DONE — commit e593a69. TL: 11/11 new tests
+  pass, 158 total green with AND without `DOCKMIND_LLM_MODE=offline` set (identical pass count — no
+  hidden network dependency masked by the env var). TL independently confirmed `enrich()` never
+  mutates the input `Alert` (deep-copy before/after comparison) and never creates/deletes alerts; the
+  only `agent/llm.py` reference is a lazy import inside an untested, not-wired-in
+  `enrich_live_annotation()` extension point, so the default path makes zero LLM/network calls. Note:
+  `core/pipeline.py` doesn't call `enrich()` yet — it's a pure library function awaiting a caller
+  (P5-1/dashboard wiring, or a future pipeline update).

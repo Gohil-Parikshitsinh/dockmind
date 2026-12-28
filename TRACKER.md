@@ -24,7 +24,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P4-2 | Agent tools | sde-agent | Should | P3-5 | TODO | |
 | P4-3 | Summaries (one-sentence + hourly) | sde-agent | Should | P4-1, P4-2 | TODO | |
 | P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | TODO | |
-| P4-5 | Recommendations | sde-agent | Should | P3-3 | IN_PROGRESS | wave 3 |
+| P4-5 | Recommendations | sde-agent | Should | P3-3 | DONE | e593a69 |
 | P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | TODO | |
 | P4-7 | LLM extraction hook | sde-agent | Could | P4-1 | TODO | |
 | P4-8 | Pattern-of-life baseline | sde-agent | Could | P3-5 | TODO | |
