@@ -34,7 +34,8 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P5-2 | Live replay + SSE | sde-fullstack | Should | P5-1 | TODO | |
 | P5-3 | Wire dashboard to real API | sde-fullstack | Must | P5-1 | IN_PROGRESS | wave 6 |
 | P5-4 | Deploy readiness + smoke test | sde-fullstack | Must | P5-1 | DONE | c1b40e4 |
-| P6-1 | Metrics harness | sde-eval | Must | P3-5 | IN_PROGRESS | wave 6 |
+| P6-1 | Metrics harness | sde-eval | Must | P3-5 | DONE | f01d965 |
+| DATA-1 | Backfill `expected_alert_rule` in day1.yaml ground_truth (currently all null, makes alert precision=0.0 misleading) | sde-core | Must | P6-1 | TODO | found by sde-eval/TL during P6-1 review; do before P6-4 report draft |
 | P6-2 | Ablation study | sde-eval | Should | P6-1 | TODO | |
 | P6-3 | E2E + Q&A eval | sde-eval | Should | P4-4, P5-1 | TODO | |
 | P6-4 | Report draft | PM | Should | P6-1 | TODO | |

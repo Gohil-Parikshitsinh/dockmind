@@ -410,3 +410,21 @@ not a known bug.
   `Dockerfile`/`.dockerignore` genuinely have zero diff (correctly unchanged). `docker build` honestly
   documented as unverified (no Docker daemon in this sandbox, same limitation as Stage 2) rather than
   falsely claimed — matches the phase's own "else documented as verify on Render" escape clause.
+- P6-1 (metrics harness, `eval/metrics.py`+`eval/run_eval.py`) — DONE — commit f01d965. TL
+  independently re-derived the metrics math by hand on the tiny fixtures (detection tp/fp/fn,
+  alert precision/recall, false-alarms/hr, entity re-ID merge-error case, time-to-alert percentile
+  interpolation) and re-read the entity re-ID algorithm line-by-line to confirm it genuinely does
+  group-consistency (never literal label match), catching over-merging too.
+  **Real day1.yaml numbers (for the Overnight Report):** detection precision=1.0, recall=1.0
+  (tp=84,fp=0,fn=0; all 7 classes 1.0/1.0); entity re-ID accuracy=1.0 (1 group, 0 merge errors, F150
+  label resolves consistently to real VEH-012); time-to-alert p50=0.0s, p95≈576s (n=13); processing
+  speed ≈1.6-1.9 ms/frame; counts: 150 frames, 77 entities, alerts by severity
+  {info:1, high:6, critical:4, medium:2}, needs_review:0.
+  **Ground-truth gap, confirmed by TL (grep: 150/150 `expected_alert_rule` rows in day1.yaml are
+  null):** alert precision reads 0.0/recall=None even though the pipeline correctly fires all 13
+  SPEC.md §4 alerts (proven by P3-6's own tests) — this is a day1.yaml labeling gap, not a pipeline
+  defect, but TL judged it would actively mislead a reader of the final report if left unexplained.
+  Filed as **DATA-1** (Must, owner sde-core, before P6-4) to backfill `expected_alert_rule` on the
+  known alert-firing rows (frame_seq 93/94 low_battery, 123-129 loitering_night, 139
+  unknown_vehicle_night, 145 restricted_zone_intrusion/perimeter_climbing, 151 fire_smoke, 52
+  repeat_vehicle).
