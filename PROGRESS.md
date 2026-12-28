@@ -339,3 +339,12 @@ to be written next, which would have either failed loudly or, worse, been writte
 behavior and baked it in, per the TL's own warning).
 Filed as **FIX-1** (Must, owner sde-core, paths `core/memory.py` + `tests/test_core_memory.py`),
 sequenced strictly before P3-6. P3-6 TRACKER dep updated to `P3-5, FIX-1`.
+
+## Wave 4
+- P4-2 (agent tools, `agent/tools.py`) — DONE — commit f875bd4. TL: 19/19 new tests pass, read-only
+  thin wrappers over `data/index.py` verified against its real signatures (not taken on the SDE's
+  word). `get_summary()` is an honest, clearly-labelled placeholder (`source="placeholder"`) pending
+  P4-3's real summaries table — note for P4-3's brief: supersede/replace this, don't build a second
+  divergent summary path. TL independently confirmed the one failing test in the full suite
+  (`test_fix1_real_day1_scenario_separates_unknown_from_guard`) is entirely inside FIX-1's own
+  still-in-progress, uncommitted work (not caused by P4-2) — P4-2's own 19 tests are fully green.
