@@ -49,7 +49,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | FIX-4 | 2 new low-confidence day1.yaml frames routing to needs_review; re-verify eval+ablation show a real no-review-routing effect | sde-core | Must | FIX-3 | TODO | wave B (after FIX-3, to avoid core/rules_engine.py conflicts); touches data/ |
 | FIX-5 | One-sentence summary ranks critical security/safety events (intrusion, smoke, loitering) above telemetry events; clean grammar | sde-agent | Must | – | IN_PROGRESS | wave A; touches agent/summary.py |
 | FIX-6 | `repeat_vehicle` message names the entity + visit ordinal | sde-core | Must | FIX-3 | TODO | wave B (after FIX-3, same file); touches core/rules_engine.py + core/rules/security.yaml |
-| FIX-7 | Replace dev footer with "Dockmind · FlytBase assignment prototype" | sde-fullstack | Must | – | IN_PROGRESS | wave A; touches ui/index.html |
+| FIX-7 | Replace dev footer with "Dockmind · FlytBase assignment prototype" | sde-fullstack | Must | – | DONE | 90e6b51 |
 
 ## Suggested waves (PM may adapt by deps)
 1. P3-1 ‖ P3-2 ‖ P4-1

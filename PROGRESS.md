@@ -604,3 +604,13 @@ Full suite (clean serial run): 288 passed.
   case (duplicate low_battery/telemetry_loss alerts), copied from `reviews/REVIEW_LOG.md`/`PROMPT_LOG.md`.
 
 **ALL TRACKER.md TASKS ARE NOW DONE.** Final `pytest -q` → **391 passed**, 0 failed, 0 network calls.
+
+---
+
+# Stage 4 — FIX-3..FIX-7 (user-requested fixes)
+
+## Wave A
+- FIX-7 (footer text, `ui/index.html`) — DONE — commit 90e6b51. TL confirmed byte-exact text including
+  the genuine UTF-8 middle-dot character (not a hyphen/asterisk substitute, verified via `cat -A`), the
+  preserved dev-note HTML comment is inert (checked for no stray `--` sequence that would break it),
+  and the `<footer>` element's class attribute is byte-identical to before.
