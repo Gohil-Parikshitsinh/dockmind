@@ -722,3 +722,17 @@ v2 scope decision, not an SDE oversight; `/api/summary` itself is unaffected and
 directly. Flagging so the human can confirm this is wanted.
 Pushed to `claude/fervent-lamport-xrotjn` (not merged to main), per the task's explicit instruction.
 `pytest -q` → 413 passed (unchanged baseline, no backend touched).
+
+## UI-1b (restore AI summary banner) — DONE — commit 0e5a24a.
+Full-width "AI SUMMARY" banner added directly under the header (persistent across all 5 tabs, a
+deliberate design choice since it's a day-level fact, not map-specific). Reuses the existing,
+unchanged `getSummary()`/`this.summary` data flow — `ui/app.js`/`ui/api.js` genuinely untouched (TL
+independently confirmed zero diff on both). Real text/tooltip/source badge all independently
+verified via live headless-Chrome CDP against a real seeded day1 DB.
+**Honest, mechanism-verified non-issue:** today's real fallback-mode summary text (186 chars) happens
+to fit without visibly truncating at 1440px/1280px; the TL independently re-measured this AND
+separately forced a longer string via the live Alpine model (never written to a file) to confirm the
+truncation CSS genuinely engages and `title` still holds the full text. No further action needed —
+narrowing the banner would break "full width", lengthening the summary sentence is out of scope.
+Confirmed no page-level scroll at 1440x900/1280px across all 5 tabs. `pytest -q` → 413 passed (no
+backend touched). Pushed to `claude/fervent-lamport-xrotjn` (not merged to main).
