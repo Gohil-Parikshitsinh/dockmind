@@ -16,7 +16,7 @@ import json
 
 import pytest
 
-from agent.tools import get_entity, get_summary, list_alerts, list_entities, search_frames
+from agent.tools import get_entity, get_frame, get_summary, list_alerts, list_entities, search_frames
 from core.pipeline import run_scenario
 from data.index import init_db
 
@@ -81,6 +81,32 @@ def test_search_frames_no_match_returns_empty_list(day1_conn):
 
 def test_search_frames_never_raises_on_bad_connection():
     assert search_frames(None, object="truck") == []
+
+
+# ===========================================================================
+# get_frame (FIX-8: added so agent/qa.py can read a frame's real nested
+# detections, including each detection's real entity_id, through the
+# sanctioned agent/tools.py data-access layer instead of data.index directly)
+# ===========================================================================
+def test_get_frame_roundtrips_a_real_frame(day1_conn):
+    frames = search_frames(day1_conn)
+    frame_id = frames[0]["frame_id"]
+    f = get_frame(day1_conn, frame_id)
+    assert f is not None
+    assert f["frame_id"] == frame_id
+    assert "detections" in f and isinstance(f["detections"], list)
+    for det in f["detections"]:
+        assert "cls" in det
+        assert "entity_id" in det
+    json.dumps(f)  # round-trips through JSON
+
+
+def test_get_frame_unknown_id_returns_none(day1_conn):
+    assert get_frame(day1_conn, "F-999999") is None
+
+
+def test_get_frame_never_raises_on_bad_connection():
+    assert get_frame(None, "F-000001") is None
 
 
 # ===========================================================================

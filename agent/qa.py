@@ -28,7 +28,7 @@ import re
 import sqlite3
 
 from agent.llm import complete
-from agent.tools import get_entity, list_alerts, list_entities, search_frames
+from agent.tools import get_entity, get_frame, list_alerts, list_entities, search_frames
 from shared.models import ObjectClass, Severity
 
 logger = logging.getLogger(__name__)
@@ -272,12 +272,41 @@ def _best_matching_entity(conn: sqlite3.Connection, norm: str, zone_hint: str | 
 
 
 def _frames_for_entity(conn: sqlite3.Connection, entity: dict) -> list[dict]:
-    """Best-effort list of frames (ordered by ts) whose description plausibly matches `entity`,
-    used only to populate `cited_frames` -- never to recompute visit_count/last_seen, which
-    always come straight from the `Entity` record itself. Never raises."""
+    """List of frames (ordered by ts) that REALLY belong to `entity`, used only to populate
+    `cited_frames` -- never to recompute visit_count/last_seen, which always come straight from the
+    `Entity` record itself. Never raises.
+
+    Matching policy (authoritative-first, keyword fallback only as a last resort):
+      1. Pull same-class candidates via `search_frames(conn, object=cls)`, then, for each
+         candidate, resolve its real nested detections via `agent.tools.get_frame()` (the only
+         sanctioned way to read a frame's per-detection `entity_id`) and keep ONLY frames that
+         have a detection whose `entity_id` literally equals `entity["entity_id"]`. This is the
+         authoritative filter: two distinct entities of the same class/status (e.g. two different
+         "unidentified person" sightings in different zones) can share identical keyword signals,
+         but never share a real `entity_id`, so this can't cite the wrong entity's frame.
+      2. If (and only if) NO candidate frame has a real `entity_id` match at all -- a genuine data
+         gap, e.g. a test fixture that never wired up `detections.entity_id` -- fall back to the
+         OLD keyword-overlap heuristic (signature parts / display_name words / status hints) purely
+         so the function doesn't regress to returning nothing in that edge case. This fallback is
+         never used to override or supplement a real match; it only fires when the real-match list
+         is empty.
+    """
     try:
         cls = entity.get("cls")
+        entity_id = entity.get("entity_id")
         candidates = search_frames(conn, object=cls) if cls else search_frames(conn)
+
+        real_matches: list[dict] = []
+        if entity_id:
+            for f in candidates:
+                full = get_frame(conn, f.get("frame_id"))
+                if full and any(d.get("entity_id") == entity_id for d in (full.get("detections") or [])):
+                    real_matches.append(f)
+        if real_matches:
+            return real_matches
+
+        # Fallback: no frame had a real entity_id match for this entity -- use the old
+        # keyword-overlap heuristic as a documented, clearly-secondary last resort.
         sig_parts = [p for p in (entity.get("signature") or "").split("|") if p and p != cls]
         name_words = [
             w
