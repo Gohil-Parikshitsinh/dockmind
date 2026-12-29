@@ -657,3 +657,16 @@ Full suite (clean serial run): 288 passed.
 **Wave B complete. All of FIX-3..FIX-7 are DONE.** Final verified numbers: frames=150, alerts_total=10,
 needs_review=2 (both confidence 0.5525). Next: regenerate eval/results.json, eval/ablation.json/.md
 (incl. fixing the stale prose), and docs/report_draft.md's numbers.
+- EVALSYNC-1 (eval regeneration, `eval/ablation.py` prose + `eval/ablation.json`/`.md`) — DONE —
+  commit 0e23698. TL independently re-ran both `eval.ablation` and `eval.run_eval`+`eval.qa_eval`,
+  byte-diffing output against what was committed (identical apart from expected timing-field noise).
+  **Real finding, not eval staleness:** Q&A groundedness genuinely dropped 100%→91.67% (11/12).
+  TL traced it to a real citation defect in `agent/qa.py::_frames_for_entity()`: it matches candidate
+  frames to an entity by description-keyword overlap across the WHOLE day (not by real
+  `detections.entity_id`), so FIX-4's new "unidentified person" frame (F-000133, perimeter_east, a
+  DIFFERENT entity, PER-016) now sorts chronologically last and gets wrongly cited for "when did the
+  unidentified person leave the main gate" — a question about a different real entity (PER-012,
+  main_gate, F-000129). Confirmed via direct DB query: two genuinely distinct person entities conflated
+  by keyword matching, a latent bug FIX-4 happened to expose, not something FIX-4 broke. Filed as
+  **FIX-8** (Must, owner sde-agent, `agent/qa.py`) before finalizing the report, since Q&A groundedness
+  was a headline 100% claim.
