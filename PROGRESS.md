@@ -670,3 +670,14 @@ needs_review=2 (both confidence 0.5525). Next: regenerate eval/results.json, eva
   by keyword matching, a latent bug FIX-4 happened to expose, not something FIX-4 broke. Filed as
   **FIX-8** (Must, owner sde-agent, `agent/qa.py`) before finalizing the report, since Q&A groundedness
   was a headline 100% claim.
+- FIX-8 (agent/qa.py entity-id-safe citation, `agent/tools.py`+`agent/qa.py`) — DONE — commit d5cea6a.
+  TL independently rebuilt a fresh day1 DB and confirmed PER-012/PER-016 are two real distinct entities
+  with real, distinct `detections.entity_id` values; confirmed the real entity_id match is an early
+  return that always wins over the keyword fallback (read the control flow directly); confirmed all
+  12 golden Q&A questions' citations (not just the one that broke) are still correct.
+  **Q&A groundedness restored: 91.67% (11/12) → 100.0% (12/12), live-verified, not stale.**
+  Full suite: 413 passed.
+
+**All FIX-3..FIX-8 + EVALSYNC-1 complete.** Final verified state: 150 frames, 10 alerts, 2
+needs_review, alert precision 90.0%/recall 100.0%, entity re-ID accuracy 100.0%, Q&A groundedness
+100.0% (12/12), exact-match 100.0% (7/7). `pytest -q` → 413 passed.
