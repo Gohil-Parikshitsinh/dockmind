@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Dockmind — Drone Security Analyst</title>
+<title>Dockmind console</title>
 
 <!-- CDN deps: Tailwind, Alpine.js, Chart.js, Leaflet. No bundler, no build step. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <script src="https://cdn.tailwindcss.com"></script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -13,131 +14,383 @@
 <script src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js" defer></script>
 
 <style>
-  body { background: #0b1120; color: #e2e8f0; }
-  #siteMap { height: 360px; border-radius: 0.5rem; }
+  html, body { height: 100%; margin: 0; background: #121411; overflow: hidden; }
+  body { color: #E6E8E1; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; }
+  .m { font-family: 'IBM Plex Mono', monospace; }
+  a { color: #C8E64A; }
+  a:hover { color: #DDF27C; }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
-  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-  .frame-highlight { outline: 2px solid #38bdf8; outline-offset: -2px; }
+  ::-webkit-scrollbar-thumb { background: #3A4033; border-radius: 4px; }
+  #siteMap { background: #1A1E17; }
+  .leaflet-container { background: #1A1E17; font-family: 'IBM Plex Sans', sans-serif; }
+  .leaflet-tooltip { background: #121411; color: #E6E8E1; border: 1px solid #2E322B; font-size: 11px; }
+  .frame-highlight { outline: 2px solid #C8E64A; outline-offset: -2px; }
+  .nav-pill { text-decoration: none; padding: 6px 12px; border-radius: 5px; color: #B4BAAF; font-size: 13px; }
+  .nav-pill.active { color: #121411; background: #E6E8E1; font-weight: 500; }
 </style>
 </head>
-<body x-data="dockmindApp()" x-init="init()" class="min-h-screen">
+<body x-data="dockmindApp()" x-init="init()" class="flex flex-col h-screen w-screen overflow-hidden">
 
-  <!-- Header -->
-  <header class="border-b border-slate-800 bg-slate-950/80 sticky top-0 z-20 backdrop-blur">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4 flex-wrap">
-      <div>
-        <h1 class="text-xl font-semibold tracking-tight text-sky-400">Dockmind</h1>
-        <p class="text-xs text-slate-400" x-text="siteName + ' — drone security analyst'"></p>
-      </div>
-      <nav class="flex gap-1 text-sm items-center">
-        <template x-for="tab in ['overview','timeline','entities','logs','metrics','map','ask']" :key="tab">
-          <button
-            @click="activeTab = tab"
-            class="px-3 py-1.5 rounded-md capitalize"
-            :class="activeTab === tab ? 'bg-sky-500/20 text-sky-300' : 'text-slate-400 hover:text-slate-200'"
-            x-text="tab"
-          ></button>
-        </template>
-        <button @click="replayDay()" class="ml-2 text-xs px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0">Replay day</button>
-      </nav>
+  <!-- ===================== Header (52px) ===================== -->
+  <header class="h-[52px] shrink-0 flex items-center gap-5 px-[18px] border-b border-[#262A24]">
+    <div class="flex items-center gap-2.5 shrink-0">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <circle cx="9" cy="9" r="7.5" fill="none" stroke="#C8E64A" stroke-width="1.5"/>
+        <circle cx="9" cy="9" r="2" fill="#C8E64A"/>
+      </svg>
+      <span class="font-semibold tracking-wide">Dockmind</span>
     </div>
-    <div class="px-4 pb-2 text-xs text-amber-300" x-show="replayStatus" x-text="replayStatus"></div>
-    <!-- AI summary banner -->
-    <div class="bg-slate-900/60 border-t border-slate-800 px-4 py-2 text-sm text-slate-300 flex items-center gap-2">
-      <span class="text-sky-400 font-medium shrink-0">AI summary</span>
-      <span x-text="summary.text"></span>
-      <span class="ml-auto text-xs text-slate-500 shrink-0" x-text="'source: ' + summary.source"></span>
+    <div class="border-l border-[#262A24] pl-4 leading-tight shrink-0">
+      <div class="font-medium" x-text="siteName + ' \u00B7 Night patrol'"></div>
+      <div class="text-[11px] text-[#9AA196]" x-text="'Dock D-01 \u00B7 mission ' + (frames[0] ? frames[0].mission_id : '\u2014') + ' \u00B7 ' + frames.length + ' frames indexed'"></div>
     </div>
+    <nav class="flex gap-0.5 mx-auto bg-[#1A1D18] rounded-lg p-[3px]">
+      <template x-for="tab in tabs" :key="tab">
+        <button @click="activeTab = tab" class="nav-pill capitalize" :class="activeTab === tab ? 'active' : ''" x-text="tab"></button>
+      </template>
+    </nav>
+    <button @click="replayDay()" class="m shrink-0 border border-[#3A4033] rounded-md px-2.5 py-1 text-xs text-[#B4BAAF] hover:border-[#C8E64A]">
+      <span style="color:#C8E64A">●</span> Replay 60× · <span x-text="replayRangeLabel"></span>
+    </button>
+    <div class="m text-[15px] font-medium shrink-0" x-text="clockNow.toLocaleTimeString('en-GB', {hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false})"></div>
   </header>
 
-  <main class="max-w-7xl mx-auto p-4 space-y-6">
+  <!-- ===================== Body ===================== -->
+  <div class="flex-grow flex min-h-0">
 
-    <!-- OVERVIEW: live alert feed + review queue -->
-    <section x-show="activeTab === 'overview'" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <!-- ===================== MAP TAB ===================== -->
+    <template x-if="activeTab === 'map'">
+    <div class="flex-grow flex min-h-0 w-full">
 
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <h2 class="font-semibold mb-3 flex items-center gap-2">
-          Live alert feed
-          <span class="text-xs text-slate-500 font-normal" x-text="'(' + liveAlerts.length + ')'"></span>
-        </h2>
-        <div class="space-y-3 max-h-[32rem] overflow-y-auto pr-1">
-          <template x-for="alert in liveAlerts" :key="alert.alert_id">
-            <div class="border rounded-md p-3 text-sm" :class="severityClass(alert.severity)">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-semibold uppercase text-xs tracking-wide" x-text="alert.severity"></span>
-                <span class="text-xs opacity-70" x-text="fmtTime(alert.ts)"></span>
+      <!-- ---- Left rail (280px) ---- -->
+      <aside class="w-[280px] shrink-0 border-r border-[#262A24] flex flex-col overflow-hidden">
+
+        <!-- Drone -->
+        <section class="px-4 py-3.5 border-b border-[#262A24] flex flex-col gap-2 shrink-0">
+          <div class="flex justify-between text-[#9AA196] text-xs">
+            <span>Drone</span>
+            <span class="m" style="color:#C8E64A" x-text="droneStatusLabel"></span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <div class="m text-[17px]" x-text="latestTelemetry ? latestTelemetry.battery_pct + '%' : '\u2014'"></div>
+              <div class="text-[11px] text-[#9AA196]">battery</div>
+            </div>
+            <div>
+              <div class="m text-[17px]" x-text="latestTelemetry ? latestTelemetry.alt_m + ' m' : '\u2014'"></div>
+              <div class="text-[11px] text-[#9AA196]">altitude</div>
+            </div>
+            <div>
+              <div class="m text-[17px]" x-text="latestTelemetry ? latestTelemetry.heading_deg + '\u00B0' : '\u2014'"></div>
+              <div class="text-[11px] text-[#9AA196]">heading</div>
+            </div>
+          </div>
+          <div class="h-1 bg-[#262A24] rounded-full">
+            <div class="h-1 rounded-full" style="background:#C8E64A" :style="'width:' + (latestTelemetry ? latestTelemetry.battery_pct : 0) + '%'"></div>
+          </div>
+          <p x-show="!latestTelemetry" class="text-[11px] text-[#9AA196] leading-snug">No live telemetry endpoint in this build — ui/api.js's getTelemetryPath() is a documented gap.</p>
+        </section>
+
+        <!-- Needs attention -->
+        <section class="px-4 py-3.5 border-b border-[#262A24] flex flex-col gap-2 overflow-y-auto shrink-0" style="height: 34vh">
+          <div class="flex justify-between text-[#9AA196] text-xs shrink-0">
+            <span>Needs attention</span>
+            <span class="m" x-text="needsAttentionCount"></span>
+          </div>
+          <template x-for="alert in p1Alerts" :key="alert.alert_id">
+            <div class="rounded-md px-2.5 py-2 cursor-pointer" style="border:1px solid #4A2A22;background:#1F1714" @click="selectAlert(alert)">
+              <div class="flex gap-1.5 items-center">
+                <span class="m text-[10px] rounded px-1.5 py-0.5" style="background:#E5694F;color:#121411">P1</span>
+                <span class="font-medium" x-text="alertTitle(alert)"></span>
               </div>
-              <p class="mt-1 font-medium text-slate-100" x-text="alert.message"></p>
-              <p class="mt-1 text-slate-300 text-xs" x-text="alert.explanation"></p>
-              <p class="mt-1 text-slate-400 text-xs italic" x-text="'Recommendation: ' + alert.recommendation"></p>
-              <div class="mt-2 flex items-center gap-2 flex-wrap">
-                <span class="text-xs text-slate-500">Evidence:</span>
-                <template x-for="fid in alert.evidence_frames" :key="fid">
-                  <button @click="jumpToFrame(fid)" class="text-xs px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300" x-text="fid"></button>
+              <div class="text-[#9AA196] text-xs mt-0.5" x-text="alertSubtitle(alert)"></div>
+              <a href="#" @click.stop.prevent="dispatchDrone(alert)" class="text-xs font-medium">Dispatch drone →</a>
+            </div>
+          </template>
+          <div x-show="p2Alerts.length > 0" class="rounded-md px-2.5 py-2 cursor-pointer border border-[#2E322B]" @click="goReview()">
+            <div class="flex gap-1.5 items-center">
+              <span class="m text-[10px] rounded px-1.5 py-0.5" style="background:#E8B44A;color:#121411">P2</span>
+              <span class="font-medium" x-text="p2Alerts.length + ' detection' + (p2Alerts.length === 1 ? '' : 's') + ' to review'"></span>
+            </div>
+            <div class="text-[#9AA196] text-xs mt-0.5">Low confidence detections awaiting human review</div>
+            <a href="#" @click.stop.prevent="goReview()" class="text-xs font-medium">Review →</a>
+          </div>
+          <p x-show="p1Alerts.length === 0 && p2Alerts.length === 0" class="text-[#9AA196] text-xs">Nothing needs attention right now.</p>
+        </section>
+
+        <!-- Tracked today -->
+        <section class="px-4 py-3.5 flex flex-col gap-1.5 overflow-y-auto flex-grow min-h-0">
+          <div class="flex justify-between text-[#9AA196] text-xs shrink-0">
+            <span>Tracked today</span>
+            <span class="m" x-text="entities.length"></span>
+          </div>
+          <template x-for="e in trackedEntities" :key="e.entity_id">
+            <div class="flex justify-between gap-2">
+              <span class="truncate" x-text="markerGlyph(e.cls) + ' ' + e.display_name"></span>
+              <span class="m shrink-0" :style="entityTrailingStyle(e)" x-text="entityTrailingLabel(e)"></span>
+            </div>
+          </template>
+        </section>
+      </aside>
+
+      <!-- ---- Center: map + bottom timeline ---- -->
+      <main class="flex-grow min-w-0 flex flex-col">
+        <div class="flex-grow relative overflow-hidden">
+          <div id="siteMap" class="absolute inset-0"></div>
+
+          <!-- layer toggles + ask bar -->
+          <div class="absolute top-3 left-3 right-3 flex gap-2 items-center z-[1000]">
+            <div class="flex gap-1 bg-[#121411] border border-[#2E322B] rounded-md p-1">
+              <template x-for="name in ['zones','path','alerts','entities']" :key="name">
+                <span @click="toggleLayer(name)" class="px-2 py-1 rounded capitalize cursor-pointer text-xs"
+                      :style="layers[name] ? 'background:#262A24' : 'color:#9AA196'" x-text="name"></span>
+              </template>
+            </div>
+            <div class="flex-grow min-w-0 relative">
+              <input type="text" x-model="askQuestion" @keydown.enter="askSubmit()"
+                     placeholder="Ask the agent or search frames — &quot;show all truck events&quot;"
+                     class="w-full text-sm text-[#E6E8E1] bg-[#121411] border border-[#2E322B] rounded-md px-3 py-2 outline-none focus:border-[#C8E64A]" />
+            </div>
+          </div>
+
+          <!-- ask answer panel -->
+          <div x-show="askAnswer" class="absolute top-16 left-3 right-3 bg-[#121411] border border-[#2E322B] rounded-md p-3 text-sm z-[1000] max-h-[55%] overflow-y-auto">
+            <div class="flex justify-between items-start gap-2">
+              <p x-text="askAnswer && askAnswer.answer" class="text-[#D4D8CE]"></p>
+              <button @click="askAnswer = null" class="text-[#9AA196] hover:text-[#E6E8E1] shrink-0">✕</button>
+            </div>
+            <div class="mt-2 flex gap-1 flex-wrap">
+              <template x-for="fid in (askAnswer && askAnswer.cited_frames) || []" :key="fid">
+                <button @click="jumpToFrame(fid)" class="m text-xs px-1.5 py-0.5 rounded bg-[#262A24] hover:bg-[#2E322B]" style="color:#C8E64A" x-text="fid"></button>
+              </template>
+            </div>
+            <p class="mt-1 text-[11px] text-[#9AA196]" x-text="'source: ' + (askAnswer && askAnswer.source)"></p>
+          </div>
+
+          <div class="m absolute left-3 bottom-2.5 text-[11px] text-[#9AA196] bg-[#121411] px-2 py-1 rounded z-[1000]">
+            illustrative site layout · not real GPS geometry
+          </div>
+        </div>
+
+        <!-- Incident timeline -->
+        <div class="h-[168px] shrink-0 border-t border-[#262A24] px-4 py-2.5 flex flex-col gap-1.5 overflow-hidden">
+          <div class="flex justify-between text-[#9AA196] text-xs">
+            <span>Incident timeline</span>
+            <span class="m" x-text="alerts.length + ' alerts \u00B7 ' + p1Alerts.length + ' open P1 \u00B7 ' + p2Alerts.length + ' review'"></span>
+          </div>
+          <template x-for="cat in ['security','safety']" :key="cat">
+            <div class="grid items-center text-xs" style="grid-template-columns: 70px minmax(0,1fr)">
+              <span class="text-[#9AA196] capitalize" x-text="cat"></span>
+              <div class="relative h-11 border-b border-[#262A24]">
+                <template x-for="(a, idx) in alerts.filter(x => x.category === cat).sort((x,y) => new Date(x.ts) - new Date(y.ts))" :key="a.alert_id">
+                  <span class="m absolute text-[11px] whitespace-nowrap cursor-pointer"
+                        :title="ruleShortLabel(a.rule_id) + ' \u00B7 ' + fmtZone(a.zone_id)"
+                        :style="'left:' + Math.min(90, Math.max(0, ((new Date(a.ts).getTime() - timeDomain[0]) / Math.max(1, (timeDomain[1]-timeDomain[0]))) * 100)) + '%; top:' + (1 + (idx % 3) * 14) + 'px; ' + ((a.severity === 'critical' || a.severity === 'high') ? ('background:#3A1E17;color:#F0A08E;padding:1px 6px;border-radius:3px') : (a.severity === 'medium' ? 'color:#E8B44A' : 'color:#9AA196'))"
+                        @click="selectAlert(a)"
+                        x-text="fmtTime(a.ts)"></span>
                 </template>
-                <span class="text-xs text-slate-500 ml-auto" x-text="'status: ' + alert.status"></span>
-                <button @click="ackAlert(alert)" x-show="alert.status !== 'ack'" class="text-xs px-2 py-1 rounded bg-slate-800 hover:bg-slate-700">Ack</button>
               </div>
             </div>
           </template>
-          <p x-show="liveAlerts.length === 0" class="text-slate-500 text-sm">No live alerts.</p>
+          <div class="m flex justify-between text-[10px] text-[#7D8479]">
+            <template x-for="(lbl, i) in timelineAxisLabels" :key="i">
+              <span x-text="lbl"></span>
+            </template>
+          </div>
         </div>
+      </main>
+
+      <!-- ---- Right rail (340px) ---- -->
+      <aside class="w-[340px] shrink-0 border-l border-[#262A24] flex flex-col overflow-hidden">
+        <section class="px-4 py-3.5 flex flex-col gap-2.5 border-b border-[#262A24] overflow-y-auto shrink-0" style="height: 64vh">
+          <template x-if="selectedAlert">
+            <div class="flex flex-col gap-2.5">
+              <div class="flex gap-2 items-center">
+                <span class="m text-[11px] rounded px-1.5 py-0.5" :style="severityChipStyle(selectedAlert.severity)" x-text="selectedAlert.severity.toUpperCase()"></span>
+                <span class="text-[#9AA196] text-xs" x-text="statusLabel(selectedAlert.status) + ' \u00B7 ' + selectedAlertAgeMinutes + ' min'"></span>
+              </div>
+              <div class="text-[18px] font-semibold leading-tight" x-text="selectedAlert.message"></div>
+
+              <div class="relative h-32 rounded-md overflow-hidden border border-[#262A24]" style="background:#0B0C0A">
+                <template x-if="selectedAlertFrame">
+                  <div>
+                    <div class="m absolute top-1.5 left-2 right-2 flex justify-between text-[10px] text-[#B4BAAF]">
+                      <span x-text="selectedAlertFrame.frame_id"></span>
+                      <span x-text="selectedAlertTelemetry ? ('ALT ' + selectedAlertTelemetry.alt_m + ' m \u00B7 BAT ' + selectedAlertTelemetry.battery_pct + '%') : 'no telemetry for this frame'"></span>
+                    </div>
+                    <div class="absolute left-[44%] top-[30%] w-[30px] h-[52px]" :style="'border:1.5px solid ' + (selectedAlert.severity === 'critical' || selectedAlert.severity === 'high' ? '#E5694F' : '#E8B44A')"></div>
+                    <div class="absolute left-2 right-2 bottom-1.5 text-[11px] text-[#D4D8CE]" x-text="'\u201C' + selectedAlertFrame.description + '\u201D'"></div>
+                  </div>
+                </template>
+                <p x-show="!selectedAlertFrame" class="text-[11px] text-[#9AA196] p-2">No frame preview available for this alert's evidence.</p>
+              </div>
+
+              <div class="grid grid-cols-2 gap-1.5">
+                <div class="border border-[#2E322B] rounded-md px-2.5 py-1.5">
+                  <div class="text-[11px] text-[#9AA196]">Dwell</div>
+                  <div class="m text-[15px]" x-text="selectedAlertDwellLabel"></div>
+                </div>
+                <div class="border border-[#2E322B] rounded-md px-2.5 py-1.5">
+                  <div class="text-[11px] text-[#9AA196]">Occurrences</div>
+                  <div class="m text-[15px]" x-text="selectedAlert.occurrences"></div>
+                </div>
+                <div class="border border-[#2E322B] rounded-md px-2.5 py-1.5">
+                  <div class="text-[11px] text-[#9AA196]">Confidence</div>
+                  <div class="m text-[15px]" x-text="selectedAlert.confidence.toFixed(2)"></div>
+                </div>
+                <div class="border border-[#2E322B] rounded-md px-2.5 py-1.5">
+                  <div class="text-[11px] text-[#9AA196]">Rule</div>
+                  <div class="m text-[13px]" x-text="selectedAlert.rule_id"></div>
+                </div>
+              </div>
+
+              <div class="leading-relaxed" style="color:#C9CDC3">
+                <span x-text="selectedAlert.explanation"></span>
+                <span> Evidence </span>
+                <template x-for="fid in selectedAlert.evidence_frames" :key="fid">
+                  <button @click="jumpToFrame(fid)" class="m hover:underline" style="color:#C8E64A" x-text="fid + ' '"></button>
+                </template>
+              </div>
+
+              <div class="flex gap-2">
+                <button @click="dispatchDrone(selectedAlert)" class="flex-grow font-semibold text-sm rounded-md py-2.5" style="color:#121411;background:#C8E64A">Dispatch drone</button>
+                <button @click="dismissAlert(selectedAlert)" class="font-medium text-sm rounded-md py-2.5 px-3.5" style="color:#E6E8E1;background:#262A24">Dismiss</button>
+              </div>
+            </div>
+          </template>
+          <p x-show="!selectedAlert" class="text-[#9AA196] text-sm">Select an alert from the map, the left rail, or the timeline to see details here.</p>
+        </section>
+
+        <section class="px-4 py-3 flex flex-col gap-2 overflow-y-auto flex-grow min-h-0">
+          <div class="text-[#9AA196] text-xs shrink-0">Event log</div>
+          <div class="grid text-xs gap-y-1.5 items-baseline" style="grid-template-columns: 44px 10px minmax(0,1fr)">
+            <template x-for="(log, i) in logs.slice().reverse()" :key="i">
+              <div class="contents">
+                <span class="m text-[#9AA196]" x-text="fmtTime(log.ts)"></span>
+                <span style="color:#9AA196">●</span>
+                <span x-text="log.message"></span>
+              </div>
+            </template>
+          </div>
+        </section>
+      </aside>
+    </div>
+    </template>
+
+    <!-- ===================== ALERTS TAB ===================== -->
+    <template x-if="activeTab === 'alerts'">
+    <div class="flex-grow min-w-0 overflow-y-auto p-4 flex flex-col gap-4">
+      <div class="flex items-center gap-2 text-sm">
+        <span class="text-[#9AA196]">Filter:</span>
+        <select x-model="alertsStatusFilter" class="bg-[#1A1D18] border border-[#2E322B] rounded px-2 py-1">
+          <option value="">all</option>
+          <option value="open">open</option>
+          <option value="needs_review">needs_review</option>
+          <option value="ack">ack</option>
+          <option value="resolved">resolved</option>
+          <option value="false_positive">false_positive</option>
+        </select>
+        <span class="text-[#9AA196] text-xs" x-text="filteredAlerts.length + ' alerts'"></span>
+      </div>
+      <div class="flex flex-col gap-2">
+        <template x-for="alert in filteredAlerts" :key="alert.alert_id">
+          <div class="rounded-md px-3 py-2.5" :class="severityClass(alert.severity)" style="border-width:1px">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="m text-[11px] rounded px-1.5 py-0.5" :style="severityChipStyle(alert.severity)" x-text="alert.severity.toUpperCase()"></span>
+                <span class="font-medium" x-text="alert.message"></span>
+              </div>
+              <span class="m text-xs text-[#9AA196]" x-text="fmtTime(alert.ts)"></span>
+            </div>
+            <p class="mt-1 text-xs text-[#9AA196]" x-text="alert.explanation"></p>
+            <div class="mt-2 flex items-center gap-2 flex-wrap">
+              <template x-for="fid in alert.evidence_frames" :key="fid">
+                <button @click="jumpToFrame(fid)" class="m text-xs px-1.5 py-0.5 rounded bg-[#1A1D18]" style="color:#C8E64A" x-text="fid"></button>
+              </template>
+              <span class="text-xs text-[#9AA196] ml-auto" x-text="'status: ' + alert.status"></span>
+              <button @click="ackAlert(alert)" x-show="alert.status !== 'ack'" class="text-xs px-2 py-1 rounded bg-[#262A24] hover:bg-[#2E322B]">Ack</button>
+              <button x-show="alert.status === 'needs_review'" @click="confirmAlert(alert)" class="text-xs px-2 py-1 rounded" style="background:#1F2B1A;color:#C8E64A">Confirm → open</button>
+              <button x-show="alert.status === 'needs_review'" @click="dismissAlert(alert)" class="text-xs px-2 py-1 rounded" style="background:#3A1E17;color:#E5694F">Dismiss</button>
+              <button @click="selectAlert(alert)" class="text-xs px-2 py-1 rounded bg-[#262A24] hover:bg-[#2E322B]">View on map →</button>
+            </div>
+          </div>
+        </template>
+        <p x-show="filteredAlerts.length === 0" class="text-[#9AA196] text-sm">No alerts match this filter.</p>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <h2 class="font-semibold mb-3 flex items-center gap-2">
-          Review queue
-          <span class="text-xs text-slate-500 font-normal" x-text="'(' + reviewAlerts.length + ' needs_review)'"></span>
-        </h2>
-        <div class="space-y-3 max-h-[32rem] overflow-y-auto pr-1">
-          <template x-for="alert in reviewAlerts" :key="alert.alert_id">
-            <div class="border rounded-md p-3 text-sm" :class="severityClass(alert.severity)">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-semibold uppercase text-xs tracking-wide" x-text="alert.severity"></span>
-                <span class="text-xs opacity-70" x-text="'confidence ' + alert.confidence.toFixed(2)"></span>
-              </div>
-              <p class="mt-1 font-medium text-slate-100" x-text="alert.message"></p>
-              <p class="mt-1 text-slate-300 text-xs" x-text="alert.explanation"></p>
-              <div class="mt-2 flex items-center gap-2 flex-wrap">
-                <template x-for="fid in alert.evidence_frames" :key="fid">
-                  <button @click="jumpToFrame(fid)" class="text-xs px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300" x-text="fid"></button>
-                </template>
-                <button @click="confirmReview(alert)" class="ml-auto text-xs px-2 py-1 rounded bg-emerald-600/80 hover:bg-emerald-600 text-white">Confirm → open</button>
-                <button @click="dismissReview(alert)" class="text-xs px-2 py-1 rounded bg-red-600/80 hover:bg-red-600 text-white">Dismiss → false_positive</button>
-              </div>
+      <div class="border-t border-[#262A24] pt-4">
+        <h2 class="font-semibold mb-2">Draft a rule (natural language → YAML)</h2>
+        <p class="text-xs text-[#9AA196] mb-2">Preview only — every draft requires human approval before it becomes a real rule.</p>
+        <form @submit.prevent="draftRule()" class="flex flex-col gap-2 max-w-xl">
+          <textarea x-model="ruleText" rows="2" placeholder="e.g. alert if a person loiters at the main gate at night" class="bg-[#1A1D18] border border-[#2E322B] rounded px-3 py-2 text-sm"></textarea>
+          <button type="submit" class="self-start px-4 py-2 rounded text-sm font-medium" style="background:#C8E64A;color:#121411">Draft rule</button>
+        </form>
+        <div class="mt-3 text-sm max-w-xl" x-show="ruleDraft">
+          <template x-if="ruleDraft && !ruleDraft.unavailable">
+            <div>
+              <p class="text-xs mb-1" style="color:#E8B44A">Requires approval — not written to a rules file automatically.</p>
+              <pre class="bg-[#0B0C0A] border border-[#262A24] rounded p-2 text-xs overflow-x-auto" x-text="ruleDraft.yaml"></pre>
+              <p class="text-xs text-[#9AA196] mt-1" x-text="ruleDraft.diff"></p>
             </div>
           </template>
-          <p x-show="reviewAlerts.length === 0" class="text-slate-500 text-sm">Nothing awaiting review.</p>
-        </div>
-
-        <h3 class="font-semibold mt-5 mb-2 text-sm text-slate-300">Live feed (simulated SSE replay)</h3>
-        <div class="max-h-40 overflow-y-auto text-xs space-y-1 border-t border-slate-800 pt-2">
-          <template x-for="(ev, i) in liveFeed" :key="i">
-            <div class="flex gap-2">
-              <span class="text-slate-500 shrink-0" x-text="fmtTime(ev.ts)"></span>
-              <span :class="ev.type === 'alert' ? 'text-amber-300' : 'text-slate-300'" x-text="ev.text"></span>
-            </div>
-          </template>
+          <p class="text-[#9AA196] text-sm" x-show="ruleDraft && ruleDraft.unavailable" x-text="ruleDraft && ruleDraft.diff"></p>
         </div>
       </div>
-    </section>
+    </div>
+    </template>
 
-    <!-- TIMELINE: frame search + list -->
-    <section x-show="activeTab === 'timeline'" class="space-y-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+    <!-- ===================== ENTITIES TAB ===================== -->
+    <template x-if="activeTab === 'entities'">
+    <div class="flex-grow min-w-0 overflow-y-auto p-4">
+      <h2 class="font-semibold mb-3">Entities <span class="text-[#9AA196] text-xs font-normal" x-text="'(' + entities.length + ')'"></span></h2>
+      <table class="w-full text-sm">
+        <thead class="text-[#9AA196] text-left border-b border-[#262A24]">
+          <tr>
+            <th class="py-2 font-normal"></th>
+            <th class="font-normal">Name</th>
+            <th class="font-normal">Status</th>
+            <th class="font-normal">Visits</th>
+            <th class="font-normal">Zones</th>
+            <th class="font-normal">Last seen</th>
+            <th class="font-normal">Dwell</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template x-for="e in trackedEntities" :key="e.entity_id">
+            <tr class="border-b border-[#262A24]/60">
+              <td class="py-2" x-text="markerGlyph(e.cls)"></td>
+              <td x-text="e.display_name"></td>
+              <td>
+                <span class="text-xs px-2 py-0.5 rounded" :style="e.status === 'watchlist' ? 'background:#3A1E17;color:#E5694F' : (e.status === 'unknown' ? 'background:#2E2410;color:#E8B44A' : 'background:#1A1D18;color:#9AA196')" x-text="e.status"></span>
+              </td>
+              <td x-text="e.visit_count"></td>
+              <td x-text="e.zones.map(fmtZone).join(', ')"></td>
+              <td class="m text-[#9AA196]" x-text="fmtTime(e.last_seen)"></td>
+              <td class="m text-[#9AA196]" x-text="Math.round(e.total_dwell_s / 60) + ' min'"></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    </template>
+
+    <!-- ===================== FRAMES TAB ===================== -->
+    <template x-if="activeTab === 'frames'">
+    <div class="flex-grow min-w-0 overflow-y-auto p-4 flex flex-col gap-4">
+      <div class="border border-[#2E322B] rounded-lg p-4">
         <h2 class="font-semibold mb-3">Frame search</h2>
         <div class="grid grid-cols-2 md:grid-cols-5 gap-2 text-sm">
           <label class="flex flex-col gap-1">
-            <span class="text-xs text-slate-400">Start</span>
-            <input type="datetime-local" x-model="search.start" class="bg-slate-800 rounded px-2 py-1" />
+            <span class="text-xs text-[#9AA196]">Start</span>
+            <input type="datetime-local" x-model="search.start" class="bg-[#1A1D18] border border-[#2E322B] rounded px-2 py-1" />
           </label>
           <label class="flex flex-col gap-1">
-            <span class="text-xs text-slate-400">End</span>
-            <input type="datetime-local" x-model="search.end" class="bg-slate-800 rounded px-2 py-1" />
+            <span class="text-xs text-[#9AA196]">End</span>
+            <input type="datetime-local" x-model="search.end" class="bg-[#1A1D18] border border-[#2E322B] rounded px-2 py-1" />
           </label>
           <label class="flex flex-col gap-1">
-            <span class="text-xs text-slate-400">Object class</span>
-            <select x-model="search.object" class="bg-slate-800 rounded px-2 py-1">
+            <span class="text-xs text-[#9AA196]">Object class</span>
+            <select x-model="search.object" class="bg-[#1A1D18] border border-[#2E322B] rounded px-2 py-1">
               <option value="">any</option>
               <template x-for="cls in objectOptions" :key="cls">
                 <option :value="cls" x-text="cls"></option>
@@ -145,8 +398,8 @@
             </select>
           </label>
           <label class="flex flex-col gap-1">
-            <span class="text-xs text-slate-400">Zone</span>
-            <select x-model="search.zone" class="bg-slate-800 rounded px-2 py-1">
+            <span class="text-xs text-[#9AA196]">Zone</span>
+            <select x-model="search.zone" class="bg-[#1A1D18] border border-[#2E322B] rounded px-2 py-1">
               <option value="">any</option>
               <template x-for="[zid, name] in zoneOptions" :key="zid">
                 <option :value="zid" x-text="name"></option>
@@ -154,176 +407,74 @@
             </select>
           </label>
           <label class="flex flex-col gap-1">
-            <span class="text-xs text-slate-400">Free text (FTS)</span>
-            <input type="text" x-model="search.q" placeholder="e.g. fence" class="bg-slate-800 rounded px-2 py-1" />
+            <span class="text-xs text-[#9AA196]">Free text (FTS)</span>
+            <input type="text" x-model="search.q" placeholder="e.g. fence" class="bg-[#1A1D18] border border-[#2E322B] rounded px-2 py-1" />
           </label>
         </div>
         <div class="mt-3 flex gap-2">
-          <button @click="runSearch()" class="text-sm px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-white">Search</button>
-          <button @click="resetSearch()" class="text-sm px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700">Reset</button>
-          <span class="text-xs text-slate-500 self-center" x-text="filteredFrames.length + ' frames'"></span>
+          <button @click="runSearch()" class="text-sm px-3 py-1.5 rounded font-medium" style="background:#C8E64A;color:#121411">Search</button>
+          <button @click="resetSearch()" class="text-sm px-3 py-1.5 rounded bg-[#262A24] hover:bg-[#2E322B]">Reset</button>
+          <span class="text-xs text-[#9AA196] self-center" x-text="filteredFrames.length + ' frames'"></span>
         </div>
       </div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <h2 class="font-semibold mb-3">Timeline</h2>
-        <div class="space-y-1 max-h-[34rem] overflow-y-auto">
+      <div class="border border-[#2E322B] rounded-lg p-4">
+        <h2 class="font-semibold mb-3">Frames</h2>
+        <div class="space-y-1">
           <template x-for="frame in filteredFrames" :key="frame.frame_id">
             <div :id="'frame-' + frame.frame_id"
-                 class="flex gap-3 text-sm px-2 py-2 rounded border border-transparent hover:border-slate-700"
-                 :class="highlightedFrame === frame.frame_id ? 'frame-highlight bg-sky-500/10' : ''">
-              <span class="text-slate-500 w-14 shrink-0" x-text="fmtTime(frame.ts)"></span>
-              <span class="text-slate-500 w-28 shrink-0" x-text="fmtZone(frame.zone_id)"></span>
-              <span class="text-sky-400 w-24 shrink-0" x-text="frame.frame_id"></span>
-              <span class="text-slate-200" x-text="frame.description"></span>
+                 class="flex gap-3 text-sm px-2 py-2 rounded border border-transparent"
+                 :class="highlightedFrame === frame.frame_id ? 'frame-highlight' : ''">
+              <span class="m text-[#9AA196] w-14 shrink-0" x-text="fmtTime(frame.ts)"></span>
+              <span class="text-[#9AA196] w-28 shrink-0" x-text="fmtZone(frame.zone_id)"></span>
+              <span class="m w-24 shrink-0" style="color:#C8E64A" x-text="frame.frame_id"></span>
+              <span x-text="frame.description"></span>
               <span class="ml-auto flex gap-1 shrink-0">
                 <template x-for="d in frame.detections" :key="d.cls + (d.entity_id || '')">
-                  <span class="text-xs px-1.5 py-0.5 rounded bg-slate-800 text-slate-300" x-text="d.cls"></span>
+                  <span class="text-xs px-1.5 py-0.5 rounded bg-[#1A1D18] text-[#9AA196]" x-text="d.cls"></span>
                 </template>
               </span>
             </div>
           </template>
         </div>
       </div>
-    </section>
+    </div>
+    </template>
 
-    <!-- ENTITIES -->
-    <section x-show="activeTab === 'entities'" class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-      <h2 class="font-semibold mb-3">Entities</h2>
-      <table class="w-full text-sm">
-        <thead class="text-slate-400 text-left border-b border-slate-800">
-          <tr>
-            <th class="py-2">Name</th>
-            <th>Status</th>
-            <th>Visits</th>
-            <th>Zones</th>
-            <th>Last seen</th>
-          </tr>
-        </thead>
-        <tbody>
-          <template x-for="e in entities" :key="e.entity_id">
-            <tr class="border-b border-slate-800/60">
-              <td class="py-2" x-text="e.display_name"></td>
-              <td><span class="text-xs px-2 py-0.5 rounded" :class="statusClass(e.status)" x-text="e.status"></span></td>
-              <td x-text="e.visit_count"></td>
-              <td x-text="e.zones.map(fmtZone).join(', ')"></td>
-              <td class="text-slate-400" x-text="fmtTime(e.last_seen)"></td>
-            </tr>
-          </template>
-        </tbody>
-      </table>
-    </section>
-
-    <!-- LOGS -->
-    <section x-show="activeTab === 'logs'" class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-      <h2 class="font-semibold mb-3">Logs</h2>
-      <div class="space-y-1 max-h-[32rem] overflow-y-auto text-sm">
-        <template x-for="(log, i) in logs" :key="i">
-          <div class="flex gap-3 px-2 py-1.5 rounded hover:bg-slate-800/50">
-            <span class="text-slate-500 w-14 shrink-0" x-text="fmtTime(log.ts)"></span>
-            <button @click="jumpToFrame(log.frame_id)" class="text-sky-400 w-24 shrink-0 text-left" x-text="log.frame_id"></button>
-            <span class="text-slate-200" x-text="log.message"></span>
-          </div>
-        </template>
-      </div>
-    </section>
-
-    <!-- METRICS -->
-    <section x-show="activeTab === 'metrics'" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 lg:col-span-2 text-sm text-slate-400" x-show="!metrics || metrics.unavailable">
+    <!-- ===================== METRICS TAB ===================== -->
+    <template x-if="activeTab === 'metrics'">
+    <div class="flex-grow min-w-0 overflow-y-auto p-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="border border-[#2E322B] rounded-lg p-4 lg:col-span-2 text-sm text-[#9AA196]" x-show="!metrics || metrics.unavailable">
         Metrics not yet available (eval/results.json hasn't been generated yet).
       </div>
       <template x-if="metrics && !metrics.unavailable">
-        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <div class="border border-[#2E322B] rounded-lg p-4">
           <h2 class="font-semibold mb-3">Alerts by severity</h2>
           <canvas id="severityChart" height="220"></canvas>
         </div>
       </template>
       <template x-if="metrics && !metrics.unavailable">
-        <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
+        <div class="border border-[#2E322B] rounded-lg p-4">
           <h2 class="font-semibold mb-3">Ablation: rules-only vs rules+LLM vs LLM-only</h2>
           <canvas id="ablationChart" height="220"></canvas>
         </div>
       </template>
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 lg:col-span-2 text-sm text-slate-300" x-show="metrics && !metrics.unavailable">
-        <!-- Real /api/metrics (eval/results.json) nests these under `counts`;
-             the mock file has them at the top level. Accept either shape. -->
-        <p>Frames total: <span x-text="metrics && (metrics.counts ? metrics.counts.frames : metrics.frames_total)"></span> ·
-           Alerts total: <span x-text="metrics && (metrics.counts ? metrics.counts.alerts_total : metrics.alerts_total)"></span> ·
-           Needs review: <span x-text="metrics && (metrics.counts ? metrics.counts.needs_review : metrics.needs_review_total)"></span></p>
+      <div class="border border-[#2E322B] rounded-lg p-4 lg:col-span-2 text-sm" x-show="metrics && !metrics.unavailable">
+        <p>Frames total: <span class="m" x-text="metrics && (metrics.counts ? metrics.counts.frames : metrics.frames_total)"></span> ·
+           Alerts total: <span class="m" x-text="metrics && (metrics.counts ? metrics.counts.alerts_total : metrics.alerts_total)"></span> ·
+           Needs review: <span class="m" x-text="metrics && (metrics.counts ? metrics.counts.needs_review : metrics.needs_review_total)"></span></p>
       </div>
-    </section>
+    </div>
+    </template>
 
-    <!-- MAP -->
-    <section x-show="activeTab === 'map'" class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-      <h2 class="font-semibold mb-3">Site map &amp; drone path</h2>
-      <p x-show="telemetryPath.length === 0" class="text-slate-500 text-sm mb-2">
-        No drone telemetry path available in this build (no dedicated telemetry endpoint yet — see ui/api.js's `getTelemetryPath()`).
-      </p>
-      <div id="siteMap" x-show="telemetryPath.length > 0"></div>
-      <div class="mt-3 flex items-center gap-3 text-sm" x-show="telemetryPath.length > 0">
-        <input type="range" min="0" :max="telemetryPath.length - 1" x-model.number="mapSliderIdx" @input="updateMapMarker()" class="flex-1" />
-        <span class="text-slate-400 w-56 shrink-0" x-show="mapPoint">
-          <span x-text="mapPoint && fmtTime(mapPoint.ts)"></span> —
-          <span x-text="mapPoint && fmtZone(mapPoint.zone_id)"></span> —
-          battery <span x-text="mapPoint && mapPoint.battery_pct"></span>%
-        </span>
-      </div>
-    </section>
+  </div>
 
-    <!-- ASK -->
-    <section x-show="activeTab === 'ask'" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <h2 class="font-semibold mb-3">Ask the agent</h2>
-        <div id="chat-scroll" class="space-y-2 max-h-[24rem] overflow-y-auto mb-3 text-sm">
-          <template x-for="(m, i) in chatLog" :key="i">
-            <div :class="m.role === 'user' ? 'text-right' : 'text-left'">
-              <div class="inline-block px-3 py-2 rounded-lg max-w-[80%]"
-                   :class="m.role === 'user' ? 'bg-sky-600/30 text-sky-100' : 'bg-slate-800 text-slate-200'">
-                <p x-text="m.text"></p>
-                <div class="mt-1 flex gap-1 flex-wrap" x-show="m.cited && m.cited.length">
-                  <template x-for="fid in (m.cited || [])" :key="fid">
-                    <button @click="jumpToFrame(fid)" class="text-xs px-1.5 py-0.5 rounded bg-slate-900/60 hover:bg-slate-900 text-sky-300" x-text="fid"></button>
-                  </template>
-                </div>
-                <p class="mt-1 text-xs text-slate-500" x-show="m.role === 'agent'" x-text="'source: ' + m.source"></p>
-              </div>
-            </div>
-          </template>
-          <p x-show="chatLog.length === 0" class="text-slate-500">Try: "what objects were in the video?" or "anything near the fence?"</p>
-        </div>
-        <form @submit.prevent="sendChat()" class="flex gap-2">
-          <input type="text" x-model="chatInput" placeholder="Ask about today's events..." class="flex-1 bg-slate-800 rounded px-3 py-2 text-sm" />
-          <button type="submit" class="px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 text-white text-sm">Send</button>
-        </form>
-      </div>
+  <!-- Toast -->
+  <div x-show="toast" x-transition class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[2000] bg-[#1A1D18] border border-[#2E322B] rounded-md px-4 py-2 text-sm shadow-lg" x-text="toast"></div>
 
-      <div class="bg-slate-900 border border-slate-800 rounded-lg p-4">
-        <h2 class="font-semibold mb-3">Draft a rule (natural language → YAML)</h2>
-        <p class="text-xs text-slate-500 mb-2">Preview only — every draft requires human approval before it becomes a real rule.</p>
-        <form @submit.prevent="draftRule()" class="flex flex-col gap-2">
-          <textarea x-model="ruleText" rows="3" placeholder="e.g. alert if a person loiters at the main gate at night" class="bg-slate-800 rounded px-3 py-2 text-sm"></textarea>
-          <button type="submit" class="self-start px-4 py-2 rounded bg-sky-600 hover:bg-sky-500 text-white text-sm">Draft rule</button>
-        </form>
-        <div class="mt-3 text-sm" x-show="ruleDraft">
-          <template x-if="ruleDraft && !ruleDraft.unavailable">
-            <div>
-              <p class="text-amber-300 text-xs mb-1">Requires approval — not written to a rules file automatically.</p>
-              <pre class="bg-slate-950 border border-slate-800 rounded p-2 text-xs overflow-x-auto" x-text="ruleDraft.yaml"></pre>
-              <p class="text-xs text-slate-500 mt-1" x-text="ruleDraft.diff"></p>
-            </div>
-          </template>
-          <p class="text-slate-500 text-sm" x-show="ruleDraft && ruleDraft.unavailable" x-text="ruleDraft.diff"></p>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Wired to the live dockmind API (ui/api.js, MOCK=false). Falls back automatically to ui/mock/*.json if `/health` is unreachable. -->
-  <footer class="max-w-7xl mx-auto px-4 pb-6 text-xs text-slate-600">
-    Dockmind · FlytBase assignment prototype
-  </footer>
+  <!-- Wired to the live dockmind API (ui/api.js, MOCK=false). Falls back automatically to ui/mock/*.json if `/health` is unreachable.
+       Fixed/overlaid (not in normal flow) so it stays visible per FIX-7 without adding to the flex column height (which would break the 1440x900 no-scroll fit). -->
+  <footer class="fixed bottom-1 left-1/2 -translate-x-1/2 text-[10px] text-[#7D8479] pointer-events-none z-10">Dockmind &middot; FlytBase assignment prototype</footer>
 
   <script src="api.js"></script>
   <script src="app.js"></script>
