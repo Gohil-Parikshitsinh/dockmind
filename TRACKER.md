@@ -47,6 +47,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P6-5 | Video script | PM | Should | P6-4 | DONE | docs/video_script.md written, timestamps + on-screen actions, TL rejection example included |
 | P6-6 | README | PM | Must | P5-4 | DONE | README.md rewritten |
 | UI-1 | Rewrite ui/ in place to match docs/ui_reference/console_v2_mockup.html (map-first console, dark palette, IBM Plex fonts); keep every existing ui/api.js call, no new endpoints | sde-fullstack | Must | P5-3 | DONE | a3a9063 |
+| UI-1b | Add the one-sentence AI summary back: full-width line under header, "AI SUMMARY" accent label, /api/summary text (truncated + tooltip), muted live/cached/fallback badge; keep 1440x900 no-scroll (take height from map) | sde-fullstack | Must | UI-1 | IN_PROGRESS | human-requested, ui/ only |
 
 | FIX-3 | Drone-level rules (low_battery_away_from_dock, telemetry_loss) dedup on rule_id+drone only, not per-zone; battery_pct_lt strict (<20) verified+tested | sde-core | Must | – | DONE | 2467534 |
 | FIX-4 | 2 new low-confidence day1.yaml frames routing to needs_review; re-verify eval+ablation show a real no-review-routing effect | sde-core | Must | FIX-3 | DONE | 9ed7ae9 |
