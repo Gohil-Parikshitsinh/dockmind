@@ -25,7 +25,13 @@ import re
 
 import pytest
 
-from agent.summary import generate_hour_summaries, is_one_sentence, one_sentence_summary
+from agent.summary import (
+    _narrative_priority,
+    _top_alert_phrases,
+    generate_hour_summaries,
+    is_one_sentence,
+    one_sentence_summary,
+)
 from agent.tools import list_alerts, list_entities, search_frames
 from core.pipeline import run_scenario
 from data.index import init_db, list_summaries
@@ -119,17 +125,136 @@ _SEVERITY_RANK = {"critical": 5, "high": 4, "medium": 3, "low": 2, "info": 1}
 
 def test_one_sentence_summary_mentions_real_alert_messages(day1_conn):
     """The named-event clauses are the real alerts' own `message` field (SCHEMA.md's exact
-    format), just re-cased -- never invented wording -- so the highest-severity (earliest-ts
-    tie-break, matching `_top_alert_phrases()`'s own ranking) real alert's zone/time substring
-    must appear verbatim in the summary."""
+    format), just re-cased -- never invented wording -- so the highest-severity,
+    highest-narrative-priority (FIX-5; earliest-ts only as the final tie-break, matching
+    `_top_alert_phrases()`'s own ranking) real alert's zone/time substring must appear verbatim
+    in the summary."""
     text = one_sentence_summary(day1_conn)["text"]
     all_alerts = list_alerts(day1_conn)
-    ranked = sorted(all_alerts, key=lambda a: (-_SEVERITY_RANK.get(a["severity"], 0), a["ts"]))
+    ranked = sorted(
+        all_alerts,
+        key=lambda a: (-_SEVERITY_RANK.get(a["severity"], 0), _narrative_priority(a.get("rule_id")), a["ts"]),
+    )
     top = ranked[0]
     # the alert's own zone/time tail (e.g. "main gate, 23:56") must be present verbatim
     tail = top["message"].rstrip(". ").split(" at ", 1)[-1] if " at " in top["message"] else None
     if tail:
         assert tail in text
+
+
+def test_one_sentence_summary_leads_with_narratively_critical_event_over_low_battery(day1_conn):
+    """FIX-5: against the REAL day1 scenario (which has multiple critical-severity alerts,
+    including an escalated `low_battery_away_from_dock` that happens to occur earliest in time),
+    the generated sentence must name at least one of the narratively higher-priority critical
+    security/safety events (`restricted_zone_intrusion`, `fire_smoke`, `loitering_night`) in its
+    embedded alert clause, rather than leading with the low-battery/telemetry one purely because
+    it happened first chronologically."""
+    all_alerts = list_alerts(day1_conn)
+    criticals = [a for a in all_alerts if a["severity"] == "critical"]
+    critical_rule_ids = {a["rule_id"] for a in criticals}
+    assert len(criticals) >= 2, "this test needs multiple real critical alerts to mean anything"
+    assert "low_battery_away_from_dock" in critical_rule_ids, (
+        "this test needs the real scenario to still contain the low-battery/telemetry critical "
+        "whose chronological-only tie-break this fix corrects"
+    )
+    higher_priority_critical_rule_ids = critical_rule_ids & {
+        "restricted_zone_intrusion",
+        "fire_smoke",
+        "loitering_night",
+    }
+    assert higher_priority_critical_rule_ids, (
+        "this test needs at least one higher-narrative-priority critical alert in the real scenario"
+    )
+
+    text = one_sentence_summary(day1_conn)["text"]
+
+    named_higher_priority = False
+    for a in criticals:
+        if a["rule_id"] not in higher_priority_critical_rule_ids:
+            continue
+        tail = a["message"].rstrip(". ").split(" at ", 1)[-1] if " at " in a["message"] else None
+        if tail and tail in text:
+            named_higher_priority = True
+            break
+    assert named_higher_priority, f"expected a higher-priority critical event named in: {text!r}"
+
+    # And the low-battery alert's own zone/time tail must NOT be the one leading the sentence
+    # (it may still appear if there happen to be >2 top-ranked phrases worth naming, but the
+    # low-battery tail must not be the FIRST alert clause in the sentence).
+    low_battery = next(a for a in criticals if a["rule_id"] == "low_battery_away_from_dock")
+    low_battery_tail = low_battery["message"].rstrip(". ").split(" at ", 1)[-1]
+    first_clause_end = text.find(" and ")
+    first_clause = text[: first_clause_end if first_clause_end != -1 else len(text)]
+    assert low_battery_tail not in first_clause
+
+
+# ===========================================================================
+# _top_alert_phrases() narrative-priority ordering -- synthetic, isolates the
+# sorting logic (FIX-5) from whatever the real day1 scenario happens to contain
+# ===========================================================================
+def test_top_alert_phrases_ranks_intrusion_above_earlier_low_battery():
+    """A `restricted_zone_intrusion` alert that occurred LATER in time than a same-severity
+    `low_battery_away_from_dock` alert must still rank first: narrative priority is the
+    secondary sort key, used ABOVE the timestamp tie-break."""
+    low_battery = {
+        "rule_id": "low_battery_away_from_dock",
+        "severity": "critical",
+        "ts": "2026-12-28T10:00:00+00:00",
+        "message": "Drone battery low (15%) away from dock, 10:00.",
+    }
+    intrusion = {
+        "rule_id": "restricted_zone_intrusion",
+        "severity": "critical",
+        "ts": "2026-12-28T20:00:00+00:00",  # ten hours LATER than the low-battery alert
+        "message": "Person inside restricted warehouse, 20:00.",
+    }
+    phrases = _top_alert_phrases([low_battery, intrusion], limit=2)
+    assert phrases[0] == "a person inside restricted warehouse, 20:00"
+    assert phrases[1] == "a drone battery low (15%) away from dock, 10:00"
+
+
+def test_top_alert_phrases_narrative_priority_full_ordering():
+    """All documented tiers, deliberately shuffled and all same severity so only narrative
+    priority (not severity) drives the order, with ts constant so ties are resolved purely by
+    priority tier."""
+    same_ts = "2026-12-28T12:00:00+00:00"
+    alerts = [
+        {"rule_id": "telemetry_loss", "severity": "high", "ts": same_ts, "message": "Drone telemetry lost, 12:00."},
+        {
+            "rule_id": "repeat_vehicle",
+            "severity": "high",
+            "ts": same_ts,
+            "message": "Repeat vehicle at main gate, 12:00.",
+        },
+        {
+            "rule_id": "loitering_night",
+            "severity": "high",
+            "ts": same_ts,
+            "message": "Person loitering at main gate, 12:00.",
+        },
+        {
+            "rule_id": "fire_smoke",
+            "severity": "high",
+            "ts": same_ts,
+            "message": "Fire or smoke detected at storage area, 12:00.",
+        },
+        {
+            "rule_id": "restricted_zone_intrusion",
+            "severity": "high",
+            "ts": same_ts,
+            "message": "Person inside restricted warehouse, 12:00.",
+        },
+    ]
+    phrases = _top_alert_phrases(alerts, limit=5)
+    assert phrases[0] == "a person inside restricted warehouse, 12:00"  # tier 1
+    assert phrases[1] == "a fire or smoke detected at storage area, 12:00"  # tier 2
+    assert phrases[2] == "a person loitering at main gate, 12:00"  # tier 3
+    assert phrases[3] == "a repeat vehicle at main gate, 12:00"  # tier 4
+    assert phrases[4] == "a drone telemetry lost, 12:00"  # tier 5 (lowest)
+
+
+def test_narrative_priority_unrecognized_rule_id_defaults_to_lowest_tier():
+    assert _narrative_priority("some_future_rule") == _narrative_priority("low_battery_away_from_dock")
 
 
 def test_one_sentence_summary_scoped_window_uses_direct_query(day1_conn):
