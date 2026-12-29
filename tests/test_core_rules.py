@@ -17,6 +17,7 @@ from core.rules_engine import (
     RuleSpec,
     RulesEngine,
     TimeWindowSpec,
+    _ordinal,
     load_rules,
     time_in_window,
 )
@@ -196,7 +197,38 @@ def test_repeat_vehicle_fires_on_second_visit():
     alerts = engine.evaluate(frame, det, entity, [], now=_ts(14, 5))
     assert len(alerts) == 1
     assert alerts[0].severity == Severity.info
-    assert alerts[0].message == "Repeat vehicle at main gate, 14:05."
+    assert alerts[0].message == f"{entity.display_name} seen again at main gate (2nd visit today), 14:05."
+
+
+def test_repeat_vehicle_message_names_entity_and_ordinal_exact_example():
+    """SCHEMA.md-style exact example: a real 'Blue Ford F150' entity on its
+    2nd visit at main_gate at 14:05 must render EXACTLY
+    'Blue Ford F150 seen again at main gate (2nd visit today), 14:05.' — the
+    string is produced by `_render()`, not hand-typed, so this fails if the
+    rendering actually diverges from the example."""
+    engine = _engine("repeat_vehicle")
+    det = _det(ObjectClass.truck, "main_gate", confidence=0.9, frame_id="F-000052")
+    entity = _entity(
+        cls=ObjectClass.truck,
+        entity_id="VEH-F150",
+        visit_count=2,
+    )
+    entity.display_name = "Blue Ford F150"
+    frame = _frame(frame_id="F-000052", ts=_ts(14, 5), zone_id="main_gate")
+    alerts = engine.evaluate(frame, det, entity, [], now=_ts(14, 5))
+    assert len(alerts) == 1
+    assert alerts[0].message == "Blue Ford F150 seen again at main gate (2nd visit today), 14:05."
+
+
+def test_ordinal_suffix_helper_covers_standard_edge_cases():
+    cases = {
+        1: "1st", 2: "2nd", 3: "3rd", 4: "4th",
+        11: "11th", 12: "12th", 13: "13th",
+        21: "21st", 22: "22nd", 23: "23rd",
+        101: "101st", 111: "111th", 112: "112th", 113: "113th",
+    }
+    for n, expected in cases.items():
+        assert _ordinal(n) == expected, f"_ordinal({n}) == {_ordinal(n)!r}, expected {expected!r}"
 
 
 def test_repeat_vehicle_does_not_fire_on_first_visit():

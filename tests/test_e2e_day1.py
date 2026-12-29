@@ -157,7 +157,7 @@ def test_alerts_repeat_vehicle_info(api_client):
     alert = hits[0]
     assert alert["severity"] == "info"
     assert alert["category"] == "security"
-    assert alert["message"] == "Repeat vehicle at main gate, 14:05."
+    assert alert["message"] == "Blue Ford F150 seen again at main gate (2nd visit today), 14:05."
     assert "F-000052" in alert["evidence_frames"]
 
 

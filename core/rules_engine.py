@@ -275,18 +275,43 @@ def _load_review_threshold(path: str | Path | None = None) -> float:
         return _DEFAULT_REVIEW_THRESHOLD
 
 
-def _render(template: str, *, zone: str, ts: datetime, battery_pct: float | None) -> str:
+def _ordinal(n: int) -> str:
+    """Standard English ordinal-suffix string for a positive integer, e.g.
+    `1 -> "1st"`, `2 -> "2nd"`, `11 -> "11th"`, `21 -> "21st"`. The 11/12/13
+    "teen" exception beats the usual last-digit rule (so 11th/12th/13th, not
+    11st/12nd/13rd), which is why this checks `n % 100` before `n % 10`."""
+    if 10 <= (n % 100) <= 20:
+        suffix = "th"
+    else:
+        suffix = {1: "st", 2: "nd", 3: "rd"}.get(n % 10, "th")
+    return f"{n}{suffix}"
+
+
+def _render(
+    template: str,
+    *,
+    zone: str,
+    ts: datetime,
+    battery_pct: float | None,
+    entity: Entity | None = None,
+) -> str:
     """Render a `message`/`recommendation` template. Supported placeholders:
     `{zone}` (a zone's `shared/site.yaml` display name, not the raw zone_id),
-    `{time}` (`HH:MM` 24h, from the triggering `ts`), and `{battery_pct}`
+    `{time}` (`HH:MM` 24h, from the triggering `ts`), `{battery_pct}`
     (rounded to the nearest whole percent — only present/needed for
     `low_battery_away_from_dock`, e.g. "Drone battery low (18%) away from
-    dock, 19:40."). A template referencing a placeholder that isn't available
-    is returned unrendered rather than raising (defensive; should not happen
-    for the 9 shipped rules)."""
+    dock, 19:40."), and — only when an `entity` is passed (currently just
+    `repeat_vehicle`) — `{entity}` (the triggering `Entity.display_name`, e.g.
+    "Blue Ford F150") and `{visit_ordinal}` (`Entity.visit_count` rendered as
+    an English ordinal via `_ordinal()`, e.g. "2nd"). A template referencing a
+    placeholder that isn't available is returned unrendered rather than
+    raising (defensive; should not happen for the 9 shipped rules)."""
     ctx: dict[str, object] = {"zone": zone, "time": ts.strftime("%H:%M")}
     if battery_pct is not None:
         ctx["battery_pct"] = int(round(battery_pct))
+    if entity is not None:
+        ctx["entity"] = entity.display_name
+        ctx["visit_ordinal"] = _ordinal(entity.visit_count)
     try:
         return template.format(**ctx)
     except (KeyError, IndexError):
@@ -461,8 +486,8 @@ class RulesEngine:
 
         zone_display = self._zone_display.get(zone_id, zone_id or "")
         battery_pct = telemetry.battery_pct if telemetry is not None else None
-        message = _render(rule.message, zone=zone_display, ts=now, battery_pct=battery_pct)
-        recommendation = _render(rule.recommendation, zone=zone_display, ts=now, battery_pct=battery_pct)
+        message = _render(rule.message, zone=zone_display, ts=now, battery_pct=battery_pct, entity=entity)
+        recommendation = _render(rule.recommendation, zone=zone_display, ts=now, battery_pct=battery_pct, entity=entity)
         status = AlertStatus.needs_review if confidence < self._review_threshold else AlertStatus.open
         telemetry_id = None
         if telemetry is not None:

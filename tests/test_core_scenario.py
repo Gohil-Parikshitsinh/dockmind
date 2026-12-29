@@ -200,7 +200,7 @@ def test_row4_f150_visit2_logs_and_fires_repeat_vehicle_info_alert(scenario):
     assert alert["entity_id"] == f150_entity_id
     assert alert["severity"] == Severity.info.value
     assert alert["category"] == "security"
-    assert alert["message"] == "Repeat vehicle at main gate, 14:05."
+    assert alert["message"] == "Blue Ford F150 seen again at main gate (2nd visit today), 14:05."
     assert "visit_count 2" in alert["explanation"]
     assert alert["status"] == AlertStatus.open.value
 
