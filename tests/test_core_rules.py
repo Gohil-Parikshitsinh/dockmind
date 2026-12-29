@@ -377,6 +377,111 @@ def test_cooldown_expired_creates_a_new_alert():
 
 
 # ===========================================================================
+# FIX-3: drone-level ("when is None") telemetry-only rules dedup on
+# rule_id+entity only (a fixed "drone" literal), NOT per-zone -- so the drone
+# flying through multiple zones while its battery stays low escalates ONE
+# alert instead of spawning a new one per zone crossed.
+# ===========================================================================
+def test_low_battery_away_from_dock_collapses_across_multiple_zones():
+    """Regression test for the real bug: drone stays low-battery across 3
+    different zones within the rule's cooldown_s (900s) window -- must
+    produce exactly ONE alert_id, with occurrences incrementing each time,
+    not 3 separate per-zone alerts."""
+    engine = _engine("low_battery_away_from_dock")
+
+    t1 = _telemetry(_ts(19, 40), battery_pct=18.0, mode="patrol", zone_id="main_gate")
+    frame1 = _frame(frame_id="F-200", ts=_ts(19, 40), zone_id="main_gate")
+    a1 = engine.evaluate(frame1, None, None, [], now=_ts(19, 40), telemetry=t1)
+    assert len(a1) == 1
+    assert a1[0].occurrences == 1
+
+    t2 = _telemetry(_ts(19, 50), battery_pct=17.0, mode="patrol", zone_id="warehouse")
+    frame2 = _frame(frame_id="F-201", ts=_ts(19, 50), zone_id="warehouse")
+    a2 = engine.evaluate(frame2, None, None, [], now=_ts(19, 50), telemetry=t2)
+    assert len(a2) == 1
+    assert a2[0].alert_id == a1[0].alert_id
+    assert a2[0].occurrences == 2
+
+    t3 = _telemetry(_ts(20, 0), battery_pct=16.0, mode="patrol", zone_id="storage")
+    frame3 = _frame(frame_id="F-202", ts=_ts(20, 0), zone_id="storage")
+    a3 = engine.evaluate(frame3, None, None, [], now=_ts(20, 0), telemetry=t3)
+    assert len(a3) == 1
+    assert a3[0].alert_id == a1[0].alert_id
+    assert a3[0].occurrences == 3
+
+    # Exactly one alert_id ever created, and exactly one open_alerts entry
+    # (the old per-zone bug would have produced 3 distinct dedup keys/rows).
+    assert len({a1[0].alert_id, a2[0].alert_id, a3[0].alert_id}) == 1
+    assert len(engine.open_alerts) == 1
+    assert a1[0].dedup_key == a2[0].dedup_key == a3[0].dedup_key
+    assert a1[0].dedup_key.endswith("|drone")
+
+
+def test_telemetry_loss_also_collapses_across_multiple_zones():
+    """Same fix, other affected rule: telemetry_loss (also `when: null`)."""
+    engine = _engine("telemetry_loss")
+    telemetry = _telemetry(_ts(10, 0, ss=0), zone_id="main_gate")
+
+    frame1 = _frame(frame_id="F-300", ts=_ts(10, 1, ss=30), zone_id="warehouse")
+    a1 = engine.evaluate(frame1, None, None, [], now=_ts(10, 1, ss=30), telemetry=telemetry)
+    assert len(a1) == 1
+
+    frame2 = _frame(frame_id="F-301", ts=_ts(10, 3, ss=0), zone_id="storage")
+    a2 = engine.evaluate(frame2, None, None, [], now=_ts(10, 3, ss=0), telemetry=telemetry)
+    assert len(a2) == 1
+    assert a2[0].alert_id == a1[0].alert_id
+    assert a2[0].occurrences == 2
+
+
+def test_unknown_vehicle_night_unaffected_still_separates_by_zone():
+    """Control: a real `when`-having (detection/entity-gated) rule must be
+    COMPLETELY unaffected by the FIX-3 dedup-key change -- the same vehicle
+    class appearing in two DIFFERENT zones at night still produces two
+    separate alerts (that remains correct, zone-specific behavior)."""
+    engine = _engine("unknown_vehicle_night")
+
+    det1 = _det(ObjectClass.van, "loading_dock", confidence=0.8, frame_id="F-400")
+    entity1 = _entity(cls=ObjectClass.van, entity_id="VEH-010", status=EntityStatus.unknown)
+    frame1 = _frame(frame_id="F-400", ts=_ts(1, 30), zone_id="loading_dock")
+    a1 = engine.evaluate(frame1, det1, entity1, [], now=_ts(1, 30))
+    assert len(a1) == 1
+    assert a1[0].dedup_key == "unknown_vehicle_night|VEH-010|loading_dock"
+
+    det2 = _det(ObjectClass.van, "garage", confidence=0.8, frame_id="F-401")
+    entity2 = _entity(cls=ObjectClass.van, entity_id="VEH-011", status=EntityStatus.unknown)
+    frame2 = _frame(frame_id="F-401", ts=_ts(1, 35), zone_id="garage")
+    a2 = engine.evaluate(frame2, det2, entity2, [], now=_ts(1, 35))
+    assert len(a2) == 1
+    assert a2[0].dedup_key == "unknown_vehicle_night|VEH-011|garage"
+
+    assert a1[0].alert_id != a2[0].alert_id
+    assert len(engine.open_alerts) == 2
+
+
+# ===========================================================================
+# FIX-3 Part 2: battery_pct_lt is strict (`<`, not `<=`) -- boundary test.
+# `_matches_telemetry()` already reads `telemetry.battery_pct <
+# spec.battery_pct_lt`, which is already strict; this locks that in with a
+# real regression test rather than leaving it an unverified assumption.
+# ===========================================================================
+def test_battery_pct_lt_is_strict_not_inclusive():
+    engine = _engine("low_battery_away_from_dock")
+
+    # Exactly at the threshold (20.0 against battery_pct_lt: 20) must NOT fire.
+    telemetry_at_boundary = _telemetry(_ts(19, 40), battery_pct=20.0, mode="patrol")
+    frame_at_boundary = _frame(ts=_ts(19, 40))
+    assert engine.evaluate(
+        frame_at_boundary, None, None, [], now=_ts(19, 40), telemetry=telemetry_at_boundary
+    ) == []
+
+    # Just under the threshold must fire.
+    telemetry_below = _telemetry(_ts(19, 41), battery_pct=19.99, mode="patrol")
+    frame_below = _frame(ts=_ts(19, 41))
+    alerts = engine.evaluate(frame_below, None, None, [], now=_ts(19, 41), telemetry=telemetry_below)
+    assert len(alerts) == 1
+
+
+# ===========================================================================
 # Escalation
 # ===========================================================================
 def test_escalation_after_configured_occurrences():

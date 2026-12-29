@@ -71,9 +71,20 @@ pipeline would rather just upsert-by-`alert_id` unconditionally after each
 call (an `INSERT OR REPLACE`-style write is idempotent either way).
 
 Cooldown dedup key: `dedup_key = f"{rule_id}|{entity_id}|{zone_id}"` (matches
-SCHEMA.md's `Alert.dedup_key` doc-comment exactly, with `entity_id`/`zone_id`
-stringified as literal `None` when absent — e.g. a telemetry-only alert like
-`telemetry_loss` with no entity/zone).
+SCHEMA.md's `Alert.dedup_key` doc-comment, with `entity_id`/`zone_id`
+stringified as literal `None` when absent), with ONE documented exception:
+for a "drone-level"/telemetry-only rule (`rule.when is None` — the exact same
+predicate `core/pipeline.py`'s `frame_only_rule_ids` already uses to identify
+`low_battery_away_from_dock`/`telemetry_loss`), the zone component is replaced
+with a fixed `"drone"` literal instead of the real (constantly-changing)
+`zone_id` the drone happens to be flying over at the moment it matches. Such
+a rule describes a condition of the drone itself, not a per-location event,
+so as the drone crosses multiple zones while e.g. its battery stays low, all
+matches must collapse into ONE escalating alert rather than spawning a new
+alert per zone crossed. Every other (detection/entity-gated, `rule.when is
+not None`) rule is unaffected and keeps the real `zone_id` in its dedup_key —
+e.g. the same vehicle class triggering `unknown_vehicle_night` in two
+different zones on the same night still correctly produces two alerts.
 """
 from __future__ import annotations
 
@@ -420,7 +431,20 @@ class RulesEngine:
     def _fire(self, rule: RuleSpec, frame: Frame, detection, entity, telemetry, now: datetime) -> Alert:
         entity_id = entity.entity_id if entity is not None else None
         zone_id = self._resolve_zone(frame, detection, telemetry)
-        dedup_key = f"{rule.id}|{entity_id}|{zone_id}"
+        # Drone-level / telemetry-only rules (`rule.when is None` — the SAME
+        # predicate core/pipeline.py's `frame_only_rule_ids` already uses)
+        # describe a condition of the drone itself, not a per-zone event: the
+        # drone can fly through several zones while its battery stays low, or
+        # while telemetry stays stale, and that must escalate ONE alert, not
+        # spawn a new one per zone crossed. So these rules dedup on
+        # `rule_id|entity_id` with a fixed "drone" literal in place of the
+        # real (constantly-changing) zone_id. Every other rule (`rule.when is
+        # not None`, i.e. genuinely detection/entity-gated) is completely
+        # unaffected and keeps the real zone_id in its dedup_key.
+        if rule.when is None:
+            dedup_key = f"{rule.id}|{entity_id}|drone"
+        else:
+            dedup_key = f"{rule.id}|{entity_id}|{zone_id}"
         confidence = detection.confidence if detection is not None else 1.0
 
         existing = self._open_alerts.get(dedup_key)
