@@ -4,7 +4,7 @@
     "scenario": "day1",
     "detection": {
       "overall": {
-        "tp": 84,
+        "tp": 86,
         "fp": 0,
         "fn": 0,
         "precision": 1.0,
@@ -19,7 +19,7 @@
           "recall": 1.0
         },
         "car": {
-          "tp": 11,
+          "tp": 12,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -33,7 +33,7 @@
           "recall": 1.0
         },
         "person": {
-          "tp": 21,
+          "tp": 22,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -63,14 +63,14 @@
       }
     },
     "alerts": {
-      "precision": 0.9230769230769231,
+      "precision": 0.9,
       "recall": 1.0,
-      "false_alarms_per_hour": 0.05128205128205128,
-      "alerts_total": 13,
+      "false_alarms_per_hour": 0.048,
+      "alerts_total": 10,
       "false_alarms_total": 1,
-      "expectations_total": 17,
-      "expectations_covered": 17,
-      "simulated_hours": 19.5
+      "expectations_total": 19,
+      "expectations_covered": 19,
+      "simulated_hours": 20.833333333333332
     },
     "entity_reid": {
       "accuracy": 1.0,
@@ -93,33 +93,33 @@
     },
     "time_to_alert": {
       "p50_s": 0.0,
-      "p95_s": 575.9999999999997,
-      "n": 13,
+      "p95_s": 1808.999999999998,
+      "n": 10,
       "skipped": 0
     },
     "processing_speed": {
-      "ms_per_frame": 1.9108721666634665,
+      "ms_per_frame": 2.136655020000641,
       "frame_count": 150,
-      "elapsed_s": 0.28663082499952
+      "elapsed_s": 0.32049825300009616
     },
     "counts": {
       "frames": 150,
-      "entities": 77,
-      "alerts_total": 13,
+      "entities": 79,
+      "alerts_total": 10,
       "alerts_by_severity": {
         "info": 1,
-        "high": 6,
         "critical": 4,
-        "medium": 2
+        "medium": 3,
+        "high": 2
       },
-      "needs_review": 0
+      "needs_review": 2
     },
     "run_result": {
       "frames_processed": 150,
       "frames_failed": 0,
-      "entities_created": 77,
-      "alerts_created": 13,
-      "alerts_updated": 5,
+      "entities_created": 79,
+      "alerts_created": 10,
+      "alerts_updated": 10,
       "errors": []
     }
   },
@@ -128,7 +128,7 @@
     "scenario": "day1",
     "detection": {
       "overall": {
-        "tp": 84,
+        "tp": 86,
         "fp": 0,
         "fn": 0,
         "precision": 1.0,
@@ -143,7 +143,7 @@
           "recall": 1.0
         },
         "car": {
-          "tp": 11,
+          "tp": 12,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -157,7 +157,7 @@
           "recall": 1.0
         },
         "person": {
-          "tp": 21,
+          "tp": 22,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -187,14 +187,14 @@
       }
     },
     "alerts": {
-      "precision": 0.9090909090909091,
-      "recall": 0.6470588235294118,
-      "false_alarms_per_hour": 0.05128205128205128,
-      "alerts_total": 11,
+      "precision": 0.875,
+      "recall": 0.6842105263157895,
+      "false_alarms_per_hour": 0.048,
+      "alerts_total": 8,
       "false_alarms_total": 1,
-      "expectations_total": 17,
-      "expectations_covered": 11,
-      "simulated_hours": 19.5
+      "expectations_total": 19,
+      "expectations_covered": 13,
+      "simulated_hours": 20.833333333333332
     },
     "entity_reid": {
       "accuracy": 0.0,
@@ -218,32 +218,32 @@
     },
     "time_to_alert": {
       "p50_s": 0.0,
-      "p95_s": 240.0,
-      "n": 11,
+      "p95_s": 1754.9999999999986,
+      "n": 8,
       "skipped": 0
     },
     "processing_speed": {
-      "ms_per_frame": 1.7017532133346929,
+      "ms_per_frame": 2.1766547933339098,
       "frame_count": 150,
-      "elapsed_s": 0.2552629820002039
+      "elapsed_s": 0.32649821900008646
     },
     "counts": {
       "frames": 150,
-      "entities": 84,
-      "alerts_total": 11,
+      "entities": 86,
+      "alerts_total": 8,
       "alerts_by_severity": {
-        "high": 6,
         "critical": 3,
-        "medium": 2
+        "medium": 3,
+        "high": 2
       },
-      "needs_review": 0
+      "needs_review": 2
     },
     "run_result": {
       "frames_processed": 150,
       "frames_failed": 0,
-      "entities_created": 84,
-      "alerts_created": 11,
-      "alerts_updated": 1,
+      "entities_created": 86,
+      "alerts_created": 8,
+      "alerts_updated": 6,
       "errors": []
     }
   },
@@ -252,7 +252,7 @@
     "scenario": "day1",
     "detection": {
       "overall": {
-        "tp": 84,
+        "tp": 86,
         "fp": 0,
         "fn": 0,
         "precision": 1.0,
@@ -267,7 +267,7 @@
           "recall": 1.0
         },
         "car": {
-          "tp": 11,
+          "tp": 12,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -281,7 +281,7 @@
           "recall": 1.0
         },
         "person": {
-          "tp": 21,
+          "tp": 22,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -311,14 +311,14 @@
       }
     },
     "alerts": {
-      "precision": 0.9444444444444444,
+      "precision": 0.95,
       "recall": 1.0,
-      "false_alarms_per_hour": 0.05128205128205128,
-      "alerts_total": 18,
+      "false_alarms_per_hour": 0.048,
+      "alerts_total": 20,
       "false_alarms_total": 1,
-      "expectations_total": 17,
-      "expectations_covered": 17,
-      "simulated_hours": 19.5
+      "expectations_total": 19,
+      "expectations_covered": 19,
+      "simulated_hours": 20.833333333333332
     },
     "entity_reid": {
       "accuracy": 1.0,
@@ -342,31 +342,31 @@
     "time_to_alert": {
       "p50_s": 0.0,
       "p95_s": 0.0,
-      "n": 18,
+      "n": 20,
       "skipped": 0
     },
     "processing_speed": {
-      "ms_per_frame": 1.4720732999982526,
+      "ms_per_frame": 2.1247287333335407,
       "frame_count": 150,
-      "elapsed_s": 0.2208109949997379
+      "elapsed_s": 0.3187093100000311
     },
     "counts": {
       "frames": 150,
-      "entities": 77,
-      "alerts_total": 18,
+      "entities": 79,
+      "alerts_total": 20,
       "alerts_by_severity": {
         "info": 1,
-        "high": 13,
-        "medium": 2,
+        "high": 14,
+        "medium": 3,
         "critical": 2
       },
-      "needs_review": 0
+      "needs_review": 2
     },
     "run_result": {
       "frames_processed": 150,
       "frames_failed": 0,
-      "entities_created": 77,
-      "alerts_created": 18,
+      "entities_created": 79,
+      "alerts_created": 20,
       "alerts_updated": 0,
       "errors": []
     }
@@ -376,7 +376,7 @@
     "scenario": "day1",
     "detection": {
       "overall": {
-        "tp": 84,
+        "tp": 86,
         "fp": 0,
         "fn": 0,
         "precision": 1.0,
@@ -391,7 +391,7 @@
           "recall": 1.0
         },
         "car": {
-          "tp": 11,
+          "tp": 12,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -405,7 +405,7 @@
           "recall": 1.0
         },
         "person": {
-          "tp": 21,
+          "tp": 22,
           "fp": 0,
           "fn": 0,
           "precision": 1.0,
@@ -435,14 +435,14 @@
       }
     },
     "alerts": {
-      "precision": 0.9230769230769231,
+      "precision": 0.9,
       "recall": 1.0,
-      "false_alarms_per_hour": 0.05128205128205128,
-      "alerts_total": 13,
+      "false_alarms_per_hour": 0.048,
+      "alerts_total": 10,
       "false_alarms_total": 1,
-      "expectations_total": 17,
-      "expectations_covered": 17,
-      "simulated_hours": 19.5
+      "expectations_total": 19,
+      "expectations_covered": 19,
+      "simulated_hours": 20.833333333333332
     },
     "entity_reid": {
       "accuracy": 1.0,
@@ -465,33 +465,33 @@
     },
     "time_to_alert": {
       "p50_s": 0.0,
-      "p95_s": 575.9999999999997,
-      "n": 13,
+      "p95_s": 1808.999999999998,
+      "n": 10,
       "skipped": 0
     },
     "processing_speed": {
-      "ms_per_frame": 1.5779903533317945,
+      "ms_per_frame": 2.3251123333329815,
       "frame_count": 150,
-      "elapsed_s": 0.23669855299976916
+      "elapsed_s": 0.3487668499999472
     },
     "counts": {
       "frames": 150,
-      "entities": 77,
-      "alerts_total": 13,
+      "entities": 79,
+      "alerts_total": 10,
       "alerts_by_severity": {
         "info": 1,
-        "high": 6,
         "critical": 4,
-        "medium": 2
+        "medium": 3,
+        "high": 2
       },
       "needs_review": 0
     },
     "run_result": {
       "frames_processed": 150,
       "frames_failed": 0,
-      "entities_created": 77,
-      "alerts_created": 13,
-      "alerts_updated": 5,
+      "entities_created": 79,
+      "alerts_created": 10,
+      "alerts_updated": 10,
       "errors": []
     }
   }
