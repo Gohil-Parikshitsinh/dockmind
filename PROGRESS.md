@@ -640,3 +640,20 @@ Full suite (clean serial run): 288 passed.
   scenario to confirm the exact byte-match message. Made one noted small fix (per the TESTFIX-1/WIRE-2
   precedent): updated the single stale literal-string assertion in `tests/test_e2e_day1.py` (outside
   FIX-6's owned paths) that the message-format change directly broke. Full suite: 401 passed.
+- FIX-4 (2 low-confidence frames, `data/scenarios/day1.yaml`+`data/generator.py`) — DONE — commit
+  9ed7ae9. TL independently re-ran `run_scenario("day1")` and got the exact same real numbers
+  (confidence 0.5525 for both new detections, both alerts `status=needs_review`, frame count still
+  150); independently re-derived the confidence math from `data/parser.py`/`core/fusion.py`'s real
+  source (not trusted); independently re-ran `python -m eval.ablation` read-only and confirmed the real
+  effect (full_system needs_review=2/alerts_total=10, no_review_routing needs_review=0/alerts_total=10)
+  before reverting the committed ablation files. TL endorsed the "repurpose 2 existing filler frames
+  instead of appending new ones" design decision as reasonable and well-justified (verified via grep
+  that 3 out-of-scope test files hardcode frame count==150; repurposing kept the fix's blast radius
+  inside its own owned paths with an outcome identical in substance to the brief).
+  **Flag for regeneration:** `eval/ablation.py`'s `render_markdown()` has a hardcoded "no review
+  routing is a null result" interpretation paragraph that will NOT update just by re-running the
+  script — it needs a source-code rewrite reflecting the new real 2→0 effect.
+
+**Wave B complete. All of FIX-3..FIX-7 are DONE.** Final verified numbers: frames=150, alerts_total=10,
+needs_review=2 (both confidence 0.5525). Next: regenerate eval/results.json, eval/ablation.json/.md
+(incl. fixing the stale prose), and docs/report_draft.md's numbers.
