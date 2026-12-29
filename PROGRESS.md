@@ -614,3 +614,13 @@ Full suite (clean serial run): 288 passed.
   the genuine UTF-8 middle-dot character (not a hyphen/asterisk substitute, verified via `cat -A`), the
   preserved dev-note HTML comment is inert (checked for no stray `--` sequence that would break it),
   and the `<footer>` element's class attribute is byte-identical to before.
+- FIX-3 (drone-level dedup, `core/rules_engine.py`) — DONE — commit 2467534. TL independently re-ran
+  `run_scenario("day1")` and confirmed the exact same real alert rows: `low_battery_away_from_dock`
+  collapsed from 6 rows to 1 (escalated to critical, occurrences=7), `unknown_vehicle_night` (a real
+  `when`-having rule) unaffected at 2 separate zone-keyed alerts. Confirmed the fix reuses the exact
+  same `rule.when is None` predicate `core/pipeline.py`'s already-existing `frame_only_rule_ids`
+  mechanism relies on. `battery_pct_lt` confirmed already-strict (`<`), now locked in by a boundary
+  test. Full suite: 399 passed.
+  **Note for later regeneration:** this changes real alert counts that `eval/results.json`,
+  `eval/ablation.json` and `docs/report_draft.md` depend on — regenerating those is deferred until
+  FIX-3/FIX-4/FIX-6 have all landed (one pass, not after each fix).
