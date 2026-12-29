@@ -48,7 +48,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | FIX-3 | Drone-level rules (low_battery_away_from_dock, telemetry_loss) dedup on rule_id+drone only, not per-zone; battery_pct_lt strict (<20) verified+tested | sde-core | Must | – | DONE | 2467534 |
 | FIX-4 | 2 new low-confidence day1.yaml frames routing to needs_review; re-verify eval+ablation show a real no-review-routing effect | sde-core | Must | FIX-3 | IN_PROGRESS | wave B; touches data/ |
 | FIX-5 | One-sentence summary ranks critical security/safety events (intrusion, smoke, loitering) above telemetry events; clean grammar | sde-agent | Must | – | DONE | 82d64c7 |
-| FIX-6 | `repeat_vehicle` message names the entity + visit ordinal | sde-core | Must | FIX-3 | IN_PROGRESS | wave B; touches core/rules_engine.py + core/rules/security.yaml |
+| FIX-6 | `repeat_vehicle` message names the entity + visit ordinal | sde-core | Must | FIX-3 | DONE | 8ab26b5 |
 | FIX-7 | Replace dev footer with "Dockmind · FlytBase assignment prototype" | sde-fullstack | Must | – | DONE | 90e6b51 |
 
 ## Suggested waves (PM may adapt by deps)

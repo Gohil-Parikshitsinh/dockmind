@@ -633,3 +633,10 @@ Full suite (clean serial run): 288 passed.
   reasonable. Full suite: 399 passed.
 
 **Wave A complete:** FIX-3, FIX-5, FIX-7 all DONE.
+- FIX-6 (repeat_vehicle entity naming, `core/rules_engine.py`+`core/rules/security.yaml`) — DONE —
+  commit 8ab26b5. TL independently traced the `_ordinal()` modulo logic (the 11/12/13 "teen" exception
+  via `10 <= n%100 <= 20`) rather than just trusting the test, confirmed only `repeat_vehicle.message`
+  changed in `security.yaml` (zero diff on `safety.yaml`), and independently re-ran the real day1
+  scenario to confirm the exact byte-match message. Made one noted small fix (per the TESTFIX-1/WIRE-2
+  precedent): updated the single stale literal-string assertion in `tests/test_e2e_day1.py` (outside
+  FIX-6's owned paths) that the message-format change directly broke. Full suite: 401 passed.
