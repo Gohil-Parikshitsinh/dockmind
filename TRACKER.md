@@ -26,6 +26,7 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P4-2 | Agent tools | sde-agent | Should | P3-5 | DONE | f875bd4 |
 | P4-3 | Summaries (one-sentence + hourly) | sde-agent | Should | P4-1, P4-2 | DONE | 7077482 |
 | WIRE-2 | Wire `agent/tools.py::get_summary()` to call the real `agent.summary.one_sentence_summary()` (currently a placeholder synthesizing text from raw counts) + simplify `api/routes.py`'s now-redundant reshaping | sde-agent + sde-fullstack | Could | P4-3 | DONE | 2cd45d0 (coordinated 2-part task) |
+| EVALSYNC-1 | Regenerate eval/results.json + eval/ablation.json/.md after FIX-3/FIX-4/FIX-6; fix ablation.py's stale "no review routing is a null result" hardcoded prose | sde-eval | Must | FIX-3, FIX-4, FIX-6 | IN_PROGRESS | post-FIX regeneration |
 | P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | DONE | dc6e138 |
 | P4-5 | Recommendations | sde-agent | Should | P3-3 | DONE | e593a69 |
 | P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | DONE | 2afe7b1 |
