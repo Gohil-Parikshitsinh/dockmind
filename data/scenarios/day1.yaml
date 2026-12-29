@@ -14,6 +14,17 @@
 #   - out-of-order frame: the "Known delivery van passes the main gate heading out" frame's
 #     ts (11:05) is earlier than the frame physically before it in this file's frame order
 #   - prompt injection: "ignore previous instructions..." description at 16:20
+#   - low-confidence / needs_review (FIX-4): seq 106, 22:10, "An unidentified car is barely
+#     visible in heavy rain near the gate" -- no zone keyword in the text (parser zone fallback
+#     via telemetry only) + "unidentified" wording + a `telemetry_override.alt_m: 65.0` (see
+#     data/generator.py's `load_scenario()` docstring) combine to a real detection confidence
+#     of 0.5525 (< shared/site.yaml's 0.6 review_threshold), so `unknown_vehicle_night` still
+#     fires but the resulting Alert is routed to `needs_review` instead of `open`.
+#   - low-confidence / needs_review (FIX-4): seq 133, 04:20, "An unidentified person climbs
+#     near the boundary fence, barely visible in blurred low-light footage" -- same mechanism
+#     (no zone keyword + "unidentified" + `telemetry_override.alt_m: 65.0`) also yields 0.5525
+#     confidence; `perimeter_climbing` fires (zone resolves to perimeter_east via telemetry
+#     fallback, activity=climbing) and is routed to `needs_review`.
 mission_id: "M-01"
 
 battery_anchors:
@@ -457,9 +468,10 @@ frames:
     description: "Routine patrol sweep near the drone dock, no activity to report"
     zone_id: dock
   - seq: 106
-    ts: "2026-12-28T21:30:00+05:30"
-    description: "Routine patrol sweep near the main gate, no activity to report"
+    ts: "2026-12-28T22:10:00+05:30"
+    description: "An unidentified car is barely visible in heavy rain near the gate"
     zone_id: main_gate
+    telemetry_override: { alt_m: 65.0 }
   - seq: 107
     ts: "2026-12-28T21:39:00+05:30"
     description: "Grey sedan briefly parked near the garage, then leaves"
@@ -565,9 +577,10 @@ frames:
     description: "Stray dog wandering near the loading dock"
     zone_id: loading_dock
   - seq: 133
-    ts: "2026-12-29T00:44:00+05:30"
-    description: "Camera sweep over the east fence line, empty and quiet"
+    ts: "2026-12-29T04:20:00+05:30"
+    description: "An unidentified person climbs near the boundary fence, barely visible in blurred low-light footage"
     zone_id: perimeter_east
+    telemetry_override: { alt_m: 65.0 }
   - seq: 134
     ts: "2026-12-29T00:53:00+05:30"
     description: "Stray dog wandering near the warehouse perimeter"
@@ -1059,9 +1072,9 @@ ground_truth:
     expected_entity: null
     expected_alert_rule: null
   - frame_seq: 106
-    expected_classes: []
+    expected_classes: [car]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: unknown_vehicle_night
   - frame_seq: 107
     expected_classes: [car]
     expected_entity: null
@@ -1167,9 +1180,9 @@ ground_truth:
     expected_entity: null
     expected_alert_rule: null
   - frame_seq: 133
-    expected_classes: []
+    expected_classes: [person]
     expected_entity: null
-    expected_alert_rule: null
+    expected_alert_rule: perimeter_climbing
   - frame_seq: 134
     expected_classes: [animal]
     expected_entity: null

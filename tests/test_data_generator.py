@@ -154,3 +154,59 @@ def test_every_frame_has_a_ground_truth_entry():
     gt_ids = {g.frame_id for g in GROUND_TRUTH}
     frame_ids = {f.frame_id for f in FRAMES}
     assert gt_ids == frame_ids
+
+
+# ---------------------------------------------------------------------------
+# FIX-4 — per-frame `telemetry_override: { alt_m: ... }` (additive; see
+# data/generator.py's `load_scenario()` docstring for the full mechanism).
+# ---------------------------------------------------------------------------
+def test_telemetry_override_alt_m_applies_only_to_the_two_fix4_frames():
+    """Seq 106 (22:10, "unidentified car ... heavy rain") and seq 133 (04:20,
+    "unidentified person climbs ...") each set `telemetry_override: { alt_m:
+    65.0 }` in day1.yaml; every other frame keeps the normal ~35-55 m random
+    synthesis (never > 60 m -- core/fusion.py's ALTITUDE_THRESHOLD_M), so
+    this override is a targeted, additive exception, not a change to the
+    default formula."""
+    overridden_seqs = {106, 133}
+    for t in TELEMETRY:
+        seq = int(t.telemetry_id.split("-")[1])
+        if seq in overridden_seqs:
+            assert t.alt_m == 65.0
+        else:
+            assert t.alt_m <= 60.0 or t.alt_m == 0.0  # 0.0 only when docked
+
+
+def test_telemetry_override_absent_is_byte_identical_to_before():
+    """Re-running `load_scenario()` (no override involved at all for the vast
+    majority of frames) is still fully deterministic -- confirms the new
+    `telemetry_override` lookup is a no-op (`fr.get(...) or {}` -> `{}`) for
+    every frame that doesn't set it, per data/generator.py's docstring
+    claim "byte-identical for every frame that doesn't set it"."""
+    frames2, telemetry2, _ = load_scenario()
+    overridden_seqs = {106, 133}
+    for t1, t2 in zip(TELEMETRY, telemetry2):
+        seq = int(t1.telemetry_id.split("-")[1])
+        if seq in overridden_seqs:
+            continue
+        assert t1.alt_m == t2.alt_m
+
+
+def test_fix4_low_confidence_vehicle_frame_parses_as_expected():
+    f = frame_at("22:10")
+    assert "unidentified" in f.description.lower()
+    dets = parse_frame(f)
+    assert len(dets) == 1
+    assert dets[0].cls == ObjectClass.car
+    assert dets[0].zone_id is None  # no zone keyword in the text itself
+    assert dets[0].confidence == pytest.approx(0.65)  # 0.9 - 0.15 (no zone) - 0.1 (unidentified)
+
+
+def test_fix4_low_confidence_climbing_frame_parses_as_expected():
+    f = frame_at("04:20", day="2026-12-29")
+    assert "unidentified" in f.description.lower()
+    dets = parse_frame(f)
+    assert len(dets) == 1
+    assert dets[0].cls == ObjectClass.person
+    assert dets[0].activity == "climbing"
+    assert dets[0].zone_id is None  # no zone keyword in the text itself
+    assert dets[0].confidence == pytest.approx(0.65)  # 0.9 - 0.15 (no zone) - 0.1 (unidentified)

@@ -14,6 +14,21 @@ interpolated between the scenario's `battery_anchors` control points, a mode
 taken from the most recent battery anchor at or before the frame's ts, and a
 heading computed as the bearing from the previous frame's position to this
 frame's position.
+
+Per-frame telemetry override (FIX-4, additive): a frame entry in the scenario
+YAML may optionally carry a `telemetry_override` mapping, e.g.:
+    - seq: 106
+      ts: "..."
+      description: "..."
+      zone_id: main_gate
+      telemetry_override: { alt_m: 65.0 }
+Today the only supported key is `alt_m`, which replaces that ONE frame's
+randomly-synthesized altitude (normally ~35-55 m, never > 60 m by design — see
+`core/fusion.py`'s `ALTITUDE_THRESHOLD_M`) with the given fixed value, so a
+specific scenario frame can genuinely exceed the fusion altitude-confidence
+threshold (e.g. to model a drone orbiting high above a gate in heavy rain).
+This is purely additive: a frame with no `telemetry_override` key is byte-
+identical to before, and every field other than `alt_m` is untouched.
 """
 from __future__ import annotations
 
@@ -134,6 +149,9 @@ def load_scenario(path: str | Path = DEFAULT_SCENARIO) -> tuple[list[RawFrame], 
 
         battery_pct, mode = _interp_battery(frame_ts, battery_anchors)
         alt_m = 0.0 if mode == "docked" else round(35.0 + rng.random() * 20.0, 1)
+        telemetry_override = fr.get("telemetry_override") or {}
+        if "alt_m" in telemetry_override:
+            alt_m = float(telemetry_override["alt_m"])
 
         if prev_pos is not None and prev_pos != pos:
             heading = _bearing_deg(prev_pos, pos)
