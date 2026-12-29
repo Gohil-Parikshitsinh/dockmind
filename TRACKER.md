@@ -26,6 +26,8 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P4-2 | Agent tools | sde-agent | Should | P3-5 | DONE | f875bd4 |
 | P4-3 | Summaries (one-sentence + hourly) | sde-agent | Should | P4-1, P4-2 | DONE | 7077482 |
 | WIRE-2 | Wire `agent/tools.py::get_summary()` to call the real `agent.summary.one_sentence_summary()` (currently a placeholder synthesizing text from raw counts) + simplify `api/routes.py`'s now-redundant reshaping | sde-agent + sde-fullstack | Could | P4-3 | DONE | 2cd45d0 (coordinated 2-part task) |
+| EVALSYNC-1 | Regenerate eval/results.json + eval/ablation.json/.md after FIX-3/FIX-4/FIX-6; fix ablation.py's stale "no review routing is a null result" hardcoded prose | sde-eval | Must | FIX-3, FIX-4, FIX-6 | DONE | 0e23698 |
+| FIX-8 | `agent/qa.py`'s `_frames_for_entity()` cites the wrong entity's frame for "when did X leave" questions — matches by description-keyword overlap across ALL entities sharing class+status, not by real `entity_id`; exposed by FIX-4's new frames (Q&A groundedness 100%→91.67%) | sde-agent | Must | FIX-4 | DONE | d5cea6a — groundedness restored to 100% (12/12) |
 | P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | DONE | dc6e138 |
 | P4-5 | Recommendations | sde-agent | Should | P3-3 | DONE | e593a69 |
 | P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | DONE | 2afe7b1 |
@@ -44,6 +46,12 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 | P6-4 | Report draft | PM | Should | P6-1 | DONE | docs/report_draft.md written, every number traced to eval/*.json |
 | P6-5 | Video script | PM | Should | P6-4 | DONE | docs/video_script.md written, timestamps + on-screen actions, TL rejection example included |
 | P6-6 | README | PM | Must | P5-4 | DONE | README.md rewritten |
+
+| FIX-3 | Drone-level rules (low_battery_away_from_dock, telemetry_loss) dedup on rule_id+drone only, not per-zone; battery_pct_lt strict (<20) verified+tested | sde-core | Must | – | DONE | 2467534 |
+| FIX-4 | 2 new low-confidence day1.yaml frames routing to needs_review; re-verify eval+ablation show a real no-review-routing effect | sde-core | Must | FIX-3 | DONE | 9ed7ae9 |
+| FIX-5 | One-sentence summary ranks critical security/safety events (intrusion, smoke, loitering) above telemetry events; clean grammar | sde-agent | Must | – | DONE | 82d64c7 |
+| FIX-6 | `repeat_vehicle` message names the entity + visit ordinal | sde-core | Must | FIX-3 | DONE | 8ab26b5 |
+| FIX-7 | Replace dev footer with "Dockmind · FlytBase assignment prototype" | sde-fullstack | Must | – | DONE | 90e6b51 |
 
 ## Suggested waves (PM may adapt by deps)
 1. P3-1 ‖ P3-2 ‖ P4-1

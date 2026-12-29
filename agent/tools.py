@@ -29,6 +29,7 @@ import sqlite3
 
 from data.index import (
     get_entity as _get_entity,
+    get_frame as _get_frame,
     list_alerts as _list_alerts,
     list_entities as _list_entities,
     query_frames as _query_frames,
@@ -76,6 +77,20 @@ def get_entity(conn: sqlite3.Connection, entity_id: str) -> dict | None:
         return _get_entity(conn, entity_id)
     except Exception:
         logger.exception("get_entity: failed for entity_id=%r", entity_id)
+        return None
+
+
+def get_frame(conn: sqlite3.Connection, frame_id: str) -> dict | None:
+    """Return one frame (e.g. "when did the F150 visit" -> the frame's real
+    nested `detections` list, each carrying its own resolved `entity_id`) as
+    a plain dict, or `None` if `frame_id` is not found. Thin wrapper over
+    `data.index.get_frame()` -- the only way `agent/` code may read a frame's
+    real detections (including `entity_id`), per this module's "ONLY
+    sanctioned data-access layer" contract. Never raises."""
+    try:
+        return _get_frame(conn, frame_id)
+    except Exception:
+        logger.exception("get_frame: failed for frame_id=%r", frame_id)
         return None
 
 

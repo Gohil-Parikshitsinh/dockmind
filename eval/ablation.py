@@ -376,18 +376,22 @@ def render_markdown(results: dict) -> str:
         "",
         "### No review routing",
         (
-            f"needs_review stays at {full['counts']['needs_review']} in both configs here "
-            f"(alerts_total unchanged too: {norr['counts']['alerts_total']} vs "
-            f"{full['counts']['alerts_total']}), because every real alert confidence in "
-            "day1.yaml happens to be >= 0.8 — already above the real 0.6 "
-            "review_threshold even without this ablation, so there is nothing for "
-            "forcing the threshold to 0.0 to change on THIS dataset (a genuine, "
-            "honestly-reported null result, not a broken mechanism — see "
-            "`tests/test_eval_ablation.py::test_no_review_routing_mechanism_works` "
-            "for a direct, synthetic-confidence proof that the monkeypatch itself "
-            "correctly flips `RulesEngine._fire()`'s `status = needs_review if "
-            "confidence < threshold else open` branch when a low-confidence match "
-            "is actually present)."
+            f"needs_review drops from {full['counts']['needs_review']} in the full system to "
+            f"{norr['counts']['needs_review']} here (alerts_total is unchanged either way: "
+            f"{norr['counts']['alerts_total']} vs {full['counts']['alerts_total']}) — a real, "
+            "demonstrated effect, not a null result. day1.yaml's two FIX-4 low-confidence "
+            "frames (0.5525 confidence, below the real 0.6 review_threshold) each fire a real "
+            "alert that the full system correctly routes to needs_review: "
+            "`unknown_vehicle_night` at main_gate (frame F-000106, 22:10, heavy-rain "
+            "unidentified-vehicle sighting) and `perimeter_climbing` at perimeter_east (frame "
+            "F-000133, 04:20, blurred low-light person-near-fence sighting). With the "
+            "threshold forced to 0.0, `RulesEngine._fire()`'s `status = needs_review if "
+            "confidence < self._review_threshold else open` branch can never pick "
+            "needs_review, so both of those same two alerts become hard `open` alerts instead "
+            "— exactly the 2-to-0 flip this ablation is meant to surface. See "
+            "`tests/test_eval_ablation.py::test_no_review_routing_mechanism_works` for a "
+            "second, synthetic-confidence proof that the monkeypatch itself correctly flips "
+            "that branch, independent of day1.yaml's own data."
         ),
         "",
     ]

@@ -47,6 +47,57 @@ _SEVERITY_RANK = {"critical": 5, "high": 4, "medium": 3, "low": 2, "info": 1}
 _TIME_TOKEN_RE = re.compile(r"\d{2}:\d{2}")
 _INT_TOKEN_RE = re.compile(r"\d+")
 
+# ---------------------------------------------------------------------------
+# Narrative priority (FIX-5): a secondary tie-break, used ABOVE the timestamp
+# tie-break, so that when two alerts share the same `severity` the one a human
+# reader of a one-sentence headline would consider more newsworthy is named
+# first -- not just whichever happened to fire earliest in the day.
+#
+# All 9 real rule_ids (core/rules/security.yaml + core/rules/safety.yaml), ranked:
+#   1. restricted_zone_intrusion -- a person physically inside a restricted zone;
+#      the single most serious thing this system detects.
+#   2. fire_smoke, person_down   -- immediate, irreversible physical danger to
+#      people or the site (person_down is not named in the brief's literal
+#      "intrusion, smoke, loitering" list, but a possible medical emergency is
+#      at least as narratively urgent as a fire, so it is grouped with
+#      fire_smoke rather than left in the lowest default tier).
+#   3. loitering_night, perimeter_climbing -- person-related security events:
+#      suspicious but not (yet) a confirmed intrusion or physical emergency.
+#   4. unknown_vehicle_night, repeat_vehicle -- vehicle-related security events;
+#      lower narrative stakes than a person on foot in/around a restricted area.
+#   5. low_battery_away_from_dock, telemetry_loss -- drone telemetry/maintenance
+#      conditions: operationally important, but about the PLATFORM, not a
+#      security/safety event on site, so least newsworthy even at "critical"
+#      severity (e.g. an escalated low-battery alert).
+#
+# Any rule_id not in this table (future rules) defaults to tier 5 -- the brief's
+# own "same tier as 5" option -- on the reasoning that an unrecognized rule is
+# unlikely to be a known person/vehicle security event and should not jump
+# ahead of the ones this table knows are security-critical.
+# ---------------------------------------------------------------------------
+_RULE_NARRATIVE_PRIORITY: dict[str, int] = {
+    "restricted_zone_intrusion": 1,
+    "fire_smoke": 2,
+    "person_down": 2,
+    "loitering_night": 3,
+    "perimeter_climbing": 3,
+    "unknown_vehicle_night": 4,
+    "repeat_vehicle": 4,
+    "low_battery_away_from_dock": 5,
+    "telemetry_loss": 5,
+}
+_DEFAULT_NARRATIVE_PRIORITY = 5
+
+
+def _narrative_priority(rule_id: str | None) -> int:
+    return _RULE_NARRATIVE_PRIORITY.get(rule_id or "", _DEFAULT_NARRATIVE_PRIORITY)
+
+
+# Words (lower-cased) that take "an" rather than "a" in `_alert_phrase()` below.
+# Only "unknown" (from "Unknown vehicle at ...") occurs across the real rule
+# messages today, but the set is written generically rather than special-cased.
+_AN_WORDS_FIRST_LETTERS = set("aeiou")
+
 
 # ===========================================================================
 # shared helpers
@@ -79,12 +130,24 @@ def _alert_phrase(alert: dict) -> str | None:
     msg = msg.rstrip(". ")
     if not msg:
         return None
-    return "a " + msg[0].lower() + msg[1:]
+    lowered = msg[0].lower() + msg[1:]
+    article = "an" if lowered[:1] in _AN_WORDS_FIRST_LETTERS else "a"
+    return article + " " + lowered
 
 
 def _top_alert_phrases(alerts: list[dict], limit: int = 2) -> list[str]:
-    """Up to `limit` alert phrases, highest severity first (ties broken by earliest `ts`)."""
-    ranked = sorted(alerts, key=lambda a: (-_severity_rank(a.get("severity")), a.get("ts") or ""))
+    """Up to `limit` alert phrases, highest severity first; ties within a severity are broken
+    next by `_narrative_priority()` (FIX-5: a restricted-zone intrusion or a fire should lead a
+    headline sentence ahead of an equally-severe telemetry/maintenance condition like low
+    battery), and only ties within THAT are broken by earliest `ts`."""
+    ranked = sorted(
+        alerts,
+        key=lambda a: (
+            -_severity_rank(a.get("severity")),
+            _narrative_priority(a.get("rule_id")),
+            a.get("ts") or "",
+        ),
+    )
     phrases: list[str] = []
     for a in ranked:
         phrase = _alert_phrase(a)

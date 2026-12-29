@@ -604,3 +604,89 @@ Full suite (clean serial run): 288 passed.
   case (duplicate low_battery/telemetry_loss alerts), copied from `reviews/REVIEW_LOG.md`/`PROMPT_LOG.md`.
 
 **ALL TRACKER.md TASKS ARE NOW DONE.** Final `pytest -q` → **391 passed**, 0 failed, 0 network calls.
+
+---
+
+# Stage 4 — FIX-3..FIX-7 (user-requested fixes)
+
+## Wave A
+- FIX-7 (footer text, `ui/index.html`) — DONE — commit 90e6b51. TL confirmed byte-exact text including
+  the genuine UTF-8 middle-dot character (not a hyphen/asterisk substitute, verified via `cat -A`), the
+  preserved dev-note HTML comment is inert (checked for no stray `--` sequence that would break it),
+  and the `<footer>` element's class attribute is byte-identical to before.
+- FIX-3 (drone-level dedup, `core/rules_engine.py`) — DONE — commit 2467534. TL independently re-ran
+  `run_scenario("day1")` and confirmed the exact same real alert rows: `low_battery_away_from_dock`
+  collapsed from 6 rows to 1 (escalated to critical, occurrences=7), `unknown_vehicle_night` (a real
+  `when`-having rule) unaffected at 2 separate zone-keyed alerts. Confirmed the fix reuses the exact
+  same `rule.when is None` predicate `core/pipeline.py`'s already-existing `frame_only_rule_ids`
+  mechanism relies on. `battery_pct_lt` confirmed already-strict (`<`), now locked in by a boundary
+  test. Full suite: 399 passed.
+  **Note for later regeneration:** this changes real alert counts that `eval/results.json`,
+  `eval/ablation.json` and `docs/report_draft.md` depend on — regenerating those is deferred until
+  FIX-3/FIX-4/FIX-6 have all landed (one pass, not after each fix).
+- FIX-5 (summary ranking, `agent/summary.py`) — DONE — commit 82d64c7. TL cross-checked the new
+  5-tier priority table against all 9 real rule_ids in `core/rules/*.yaml` (complete coverage
+  confirmed), independently re-ran `one_sentence_summary()` against a real fresh day1 DB and got the
+  exact same sentence the SDE pasted (now leads with `restricted_zone_intrusion`/`fire_smoke` instead
+  of `low_battery_away_from_dock`), and re-tested the a/an grammar fix against all 9 real alert message
+  strings. Endorsed the SDE's judgment call placing `person_down` alongside `fire_smoke` (tier 2) as
+  reasonable. Full suite: 399 passed.
+
+**Wave A complete:** FIX-3, FIX-5, FIX-7 all DONE.
+- FIX-6 (repeat_vehicle entity naming, `core/rules_engine.py`+`core/rules/security.yaml`) — DONE —
+  commit 8ab26b5. TL independently traced the `_ordinal()` modulo logic (the 11/12/13 "teen" exception
+  via `10 <= n%100 <= 20`) rather than just trusting the test, confirmed only `repeat_vehicle.message`
+  changed in `security.yaml` (zero diff on `safety.yaml`), and independently re-ran the real day1
+  scenario to confirm the exact byte-match message. Made one noted small fix (per the TESTFIX-1/WIRE-2
+  precedent): updated the single stale literal-string assertion in `tests/test_e2e_day1.py` (outside
+  FIX-6's owned paths) that the message-format change directly broke. Full suite: 401 passed.
+- FIX-4 (2 low-confidence frames, `data/scenarios/day1.yaml`+`data/generator.py`) — DONE — commit
+  9ed7ae9. TL independently re-ran `run_scenario("day1")` and got the exact same real numbers
+  (confidence 0.5525 for both new detections, both alerts `status=needs_review`, frame count still
+  150); independently re-derived the confidence math from `data/parser.py`/`core/fusion.py`'s real
+  source (not trusted); independently re-ran `python -m eval.ablation` read-only and confirmed the real
+  effect (full_system needs_review=2/alerts_total=10, no_review_routing needs_review=0/alerts_total=10)
+  before reverting the committed ablation files. TL endorsed the "repurpose 2 existing filler frames
+  instead of appending new ones" design decision as reasonable and well-justified (verified via grep
+  that 3 out-of-scope test files hardcode frame count==150; repurposing kept the fix's blast radius
+  inside its own owned paths with an outcome identical in substance to the brief).
+  **Flag for regeneration:** `eval/ablation.py`'s `render_markdown()` has a hardcoded "no review
+  routing is a null result" interpretation paragraph that will NOT update just by re-running the
+  script — it needs a source-code rewrite reflecting the new real 2→0 effect.
+
+**Wave B complete. All of FIX-3..FIX-7 are DONE.** Final verified numbers: frames=150, alerts_total=10,
+needs_review=2 (both confidence 0.5525). Next: regenerate eval/results.json, eval/ablation.json/.md
+(incl. fixing the stale prose), and docs/report_draft.md's numbers.
+- EVALSYNC-1 (eval regeneration, `eval/ablation.py` prose + `eval/ablation.json`/`.md`) — DONE —
+  commit 0e23698. TL independently re-ran both `eval.ablation` and `eval.run_eval`+`eval.qa_eval`,
+  byte-diffing output against what was committed (identical apart from expected timing-field noise).
+  **Real finding, not eval staleness:** Q&A groundedness genuinely dropped 100%→91.67% (11/12).
+  TL traced it to a real citation defect in `agent/qa.py::_frames_for_entity()`: it matches candidate
+  frames to an entity by description-keyword overlap across the WHOLE day (not by real
+  `detections.entity_id`), so FIX-4's new "unidentified person" frame (F-000133, perimeter_east, a
+  DIFFERENT entity, PER-016) now sorts chronologically last and gets wrongly cited for "when did the
+  unidentified person leave the main gate" — a question about a different real entity (PER-012,
+  main_gate, F-000129). Confirmed via direct DB query: two genuinely distinct person entities conflated
+  by keyword matching, a latent bug FIX-4 happened to expose, not something FIX-4 broke. Filed as
+  **FIX-8** (Must, owner sde-agent, `agent/qa.py`) before finalizing the report, since Q&A groundedness
+  was a headline 100% claim.
+- FIX-8 (agent/qa.py entity-id-safe citation, `agent/tools.py`+`agent/qa.py`) — DONE — commit d5cea6a.
+  TL independently rebuilt a fresh day1 DB and confirmed PER-012/PER-016 are two real distinct entities
+  with real, distinct `detections.entity_id` values; confirmed the real entity_id match is an early
+  return that always wins over the keyword fallback (read the control flow directly); confirmed all
+  12 golden Q&A questions' citations (not just the one that broke) are still correct.
+  **Q&A groundedness restored: 91.67% (11/12) → 100.0% (12/12), live-verified, not stale.**
+  Full suite: 413 passed.
+
+**All FIX-3..FIX-8 + EVALSYNC-1 complete.** Final verified state: 150 frames, 10 alerts, 2
+needs_review, alert precision 90.0%/recall 100.0%, entity re-ID accuracy 100.0%, Q&A groundedness
+100.0% (12/12), exact-match 100.0% (7/7). `pytest -q` → 413 passed.
+
+## Report finalized (post-FIX-3..FIX-8)
+Updated `docs/report_draft.md`'s Results section, ablation table, example alerts/logs/one-sentence
+summary, and the ground-truth-caveat precision number (92.3%→90.0%) to the final real post-fix state,
+regenerated fresh via `python -m eval.run_eval && python -m eval.qa_eval` (eval/ablation.json/.md
+confirmed byte-unchanged by FIX-8, since it only touches agent/qa.py). Added a new §10 subsection
+documenting the FIX-3..FIX-8 round, including the real Q&A groundedness regression (100%→91.67%) found
+mid-round and fixed before being allowed into the report (100%→91.67%→100%) — good-faith process
+record, not hidden.

@@ -49,7 +49,7 @@
   escalate_to: info
   escalate_after: 1000000
   cooldown_s: 3600
-  message: "Repeat vehicle at {zone}, {time}."
+  message: "{entity} seen again at {zone} ({visit_ordinal} visit today), {time}."
   recommendation: "No action needed; logged for pattern-of-life tracking."
 
 - id: unknown_vehicle_night

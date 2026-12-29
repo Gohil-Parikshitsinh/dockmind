@@ -13,7 +13,7 @@ import pytest
 from agent import cache as cache_mod
 from agent import qa
 from agent.qa import ask
-from agent.tools import list_alerts
+from agent.tools import get_entity, list_alerts
 from core.pipeline import run_scenario
 from data.index import init_db
 
@@ -132,6 +132,23 @@ def test_golden_when_did_the_unidentified_person_leave(day1_conn):
     assert "00:08" in result["answer"]
 
 
+def test_golden_when_did_the_unidentified_person_leave_cites_real_entitys_frame_not_a_lookalike(day1_conn):
+    """FIX-8 regression: day1.yaml has TWO distinct "unidentified"/"unknown"-status person
+    entities (PER-012, last seen 00:08 at main_gate -- F-000129; and PER-016, a later, unrelated
+    sighting at 04:20 at perimeter_east -- F-000133) that share identical class/status keyword
+    signals. Before FIX-8, `_frames_for_entity()`'s keyword-only matching could, once both existed,
+    sort PER-016's frame last chronologically and have `_handle_when_leave()` cite `frames[-1]` --
+    the WRONG entity's frame. The real fix filters by the frame's actual resolved
+    `detections.entity_id`, so the citation must be the real PER-012 sighting, never PER-016's."""
+    result = ask("When did the unidentified person leave the main gate?", day1_conn)
+    _assert_well_formed(result)
+    assert result["cited_frames"] == ["F-000129"]
+    assert "F-000133" not in result["cited_frames"]
+    frame = qa.get_frame(day1_conn, "F-000129")
+    assert frame["ts"][11:16] == "00:08"
+    assert frame["zone_id"] == "main_gate"
+
+
 def test_golden_anything_near_the_fence(day1_conn):
     """Exercises the offline best-effort FTS fallback path for a question matching none of the
     six explicit intent shapes."""
@@ -195,6 +212,50 @@ def test_grounding_guard_keeps_real_frame_ids(day1_conn):
     result = qa._ground(day1_conn, "Real answer.", [real_frame_id, "F-999999"], "fallback")
     assert result["cited_frames"] == [real_frame_id]
     assert result["answer"] == "Real answer."
+
+
+def test_frames_for_entity_is_entity_id_safe_not_keyword_only(day1_conn):
+    """Isolating unit test for `_frames_for_entity()` itself (FIX-8): PER-012 and PER-016 are two
+    DISTINCT real entities (same `cls="person"`, same `status="unknown"`, same `display_name` --
+    identical keyword signals, persisted by a real `run_scenario("day1")` run) whose frames would
+    collide under the OLD keyword-only heuristic. `_frames_for_entity()` must return ONLY frames
+    whose real `detections.entity_id` matches the entity actually passed in."""
+    per_012 = get_entity(day1_conn, "PER-012")
+    per_016 = get_entity(day1_conn, "PER-016")
+    assert per_012 is not None and per_016 is not None
+    # Sanity-check the fixture really does reproduce the collision: identical class/status/name.
+    assert per_012["cls"] == per_016["cls"] == "person"
+    assert per_012["status"] == per_016["status"] == "unknown"
+    assert per_012["display_name"] == per_016["display_name"]
+
+    frames_012 = qa._frames_for_entity(day1_conn, per_012)
+    frames_016 = qa._frames_for_entity(day1_conn, per_016)
+
+    ids_012 = {f["frame_id"] for f in frames_012}
+    ids_016 = {f["frame_id"] for f in frames_016}
+    assert "F-000129" in ids_012
+    assert "F-000133" not in ids_012
+    assert "F-000133" in ids_016
+    assert "F-000129" not in ids_016
+    assert ids_012.isdisjoint(ids_016)
+
+
+def test_frames_for_entity_falls_back_to_keyword_match_only_when_no_real_entity_id_match(day1_conn):
+    """Documented secondary fallback: an entity_id with zero real `detections.entity_id` matches
+    anywhere (a genuine data gap, e.g. a hand-built fixture) still gets a best-effort keyword-based
+    citation list instead of an empty one."""
+    fake_entity = {
+        "entity_id": "PER-999999-does-not-exist",
+        "cls": "truck",
+        "display_name": "Blue Ford F150",
+        "signature": "truck|blue|f150",
+        "status": "known",
+        "zones": ["garage"],
+    }
+    frames = qa._frames_for_entity(day1_conn, fake_entity)
+    assert frames  # keyword fallback still finds the real F150 frames
+    for f in frames:
+        assert "f150" in f.get("description", "").lower().replace("-", "")
 
 
 def test_nonsense_question_with_no_matching_data_gets_refusal(day1_conn):
