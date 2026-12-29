@@ -690,3 +690,35 @@ confirmed byte-unchanged by FIX-8, since it only touches agent/qa.py). Added a n
 documenting the FIX-3..FIX-8 round, including the real Q&A groundedness regression (100%→91.67%) found
 mid-round and fixed before being allowed into the report (100%→91.67%→100%) — good-faith process
 record, not hidden.
+
+---
+
+# Stage 5 — UI-1 (console v2 rewrite, human-requested)
+
+## UI-1 (rewrite ui/ to match docs/ui_reference/console_v2_mockup.html) — DONE — commit a3a9063.
+Full dashboard rewrite (ui/index.html, ui/app.js) to the approved dark "map-first" console design:
+header with live subtitle/replay chip/clock, left rail (Drone/Needs attention P1+P2/Tracked today),
+center dark Leaflet map (zone outlines, severity diamonds, drone marker, Ask-the-agent bar), bottom
+Security/Safety incident timeline, right rail (selected-alert detail + event log), plus restyled
+full-width Alerts/Entities/Frames/Metrics tabs. `ui/api.js` genuinely untouched (TL independently
+confirmed zero diff) — every existing call preserved, no new endpoints, no backend changes.
+TL independently verified via real headless-Chrome (hand-rolled stdlib CDP client, no Playwright
+installed) at both 1440x900 and 1280px: no page scroll, screenshots match the mockup's structure;
+real live interactions exercised (not inferred): clicked all 5 tabs, submitted a real Ask-the-agent
+question and got a real grounded answer with working frame-chip navigation, clicked Dismiss on a real
+alert and confirmed via a fresh `GET /api/alerts` its status flipped to `false_positive` server-side,
+triggered the Replay chip and got a real response.
+**TL found and fixed two real issues (small, in-scope, charter-permitted):**
+1. An uncaught `TypeError` on every visit to the Alerts tab (`x-text` evaluated a null `ruleDraft.diff`
+   even though `x-show` hid it — Alpine's `x-show` only toggles CSS display, doesn't guard evaluation).
+2. A product-requirement regression: the SDE made the footer `sr-only` (invisible) to preserve the
+   900px fit, which silently undid the earlier FIX-7 (made the footer *visible* product copy). TL
+   repositioned it `position: fixed`/bottom-center (adds no page height) so it's visible again without
+   breaking the no-scroll requirement.
+**Flagged for human (not a bug, a design question):** the AI one-sentence summary banner (FIX-5's
+surface, SPEC.md's bonus B2) isn't rendered anywhere in the new console — confirmed this matches both
+the approved mockup and my own UI-1 brief (neither mentions a summary banner), so it's an intentional
+v2 scope decision, not an SDE oversight; `/api/summary` itself is unaffected and still reachable
+directly. Flagging so the human can confirm this is wanted.
+Pushed to `claude/fervent-lamport-xrotjn` (not merged to main), per the task's explicit instruction.
+`pytest -q` → 413 passed (unchanged baseline, no backend touched).
