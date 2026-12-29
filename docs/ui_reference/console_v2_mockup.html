@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dockmind console v2</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#121411}
+a{color:#C8E64A}a:hover{color:#DDF27C}
+.m{font-family:'IBM Plex Mono',monospace}
+</style>
+</helmet>
+<div style="height: 900px; background: #121411; color: #E6E8E1; font-family: 'IBM Plex Sans', system-ui, sans-serif; font-size: 13px; display: flex; flex-direction: column; overflow: hidden">
+
+  <header style="height: 52px; flex-shrink: 0; display: flex; align-items: center; gap: 20px; padding: 0 18px; border-bottom: 1px solid #262A24">
+    <div style="display: flex; align-items: center; gap: 10px">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7.5" fill="none" stroke="#C8E64A" stroke-width="1.5"/><circle cx="9" cy="9" r="2" fill="#C8E64A"/></svg>
+      <span style="font-weight: 600; letter-spacing: 0.02em">Dockmind</span>
+    </div>
+    <div style="border-left: 1px solid #262A24; padding-left: 16px; line-height: 1.25">
+      <div style="font-weight: 500">Demo Property · Night patrol</div>
+      <div style="font-size: 11px; color: #9AA196">Dock D-01 · mission M-07 · 150 frames indexed</div>
+    </div>
+    <nav style="display: flex; gap: 2px; margin: 0 auto; background: #1A1D18; border-radius: 7px; padding: 3px">
+      <a href="#" style="text-decoration: none; color: #121411; background: #E6E8E1; border-radius: 5px; padding: 6px 12px; font-weight: 500">Map</a>
+      <a href="#" style="text-decoration: none; color: #B4BAAF; padding: 6px 12px">Alerts</a>
+      <a href="#" style="text-decoration: none; color: #B4BAAF; padding: 6px 12px">Entities</a>
+      <a href="#" style="text-decoration: none; color: #B4BAAF; padding: 6px 12px">Frames</a>
+      <a href="#" style="text-decoration: none; color: #B4BAAF; padding: 6px 12px">Metrics</a>
+    </nav>
+    <div class="m" style="border: 1px solid #3A4033; border-radius: 6px; padding: 5px 10px; font-size: 12px; color: #B4BAAF"><span style="color: #C8E64A">●</span> Replay 60× · 22:00 → 06:00</div>
+    <div class="m" style="font-size: 15px; font-weight: 500">23:56</div>
+  </header>
+
+  <div style="flex-grow: 1; display: flex; min-height: 0">
+
+    <aside style="width: 280px; flex-shrink: 0; border-right: 1px solid #262A24; display: flex; flex-direction: column; overflow: hidden">
+      <section style="padding: 14px 16px; border-bottom: 1px solid #262A24; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; color: #9AA196; font-size: 12px"><span>Drone</span><span class="m" style="color: #C8E64A">PATROLLING</span></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+          <div><div class="m" style="font-size: 17px">61%</div><div style="font-size: 11px; color: #9AA196">battery</div></div>
+          <div><div class="m" style="font-size: 17px">42 m</div><div style="font-size: 11px; color: #9AA196">altitude</div></div>
+          <div><div class="m" style="font-size: 17px">118°</div><div style="font-size: 11px; color: #9AA196">heading</div></div>
+        </div>
+        <div style="height: 4px; background: #262A24; border-radius: 2px"><div style="width: 61%; height: 4px; background: #C8E64A; border-radius: 2px"></div></div>
+      </section>
+
+      <section style="padding: 14px 16px; border-bottom: 1px solid #262A24; display: flex; flex-direction: column; gap: 8px">
+        <div style="display: flex; justify-content: space-between; color: #9AA196; font-size: 12px"><span>Needs attention</span><span class="m">4</span></div>
+        <div style="border: 1px solid #4A2A22; background: #1F1714; border-radius: 6px; padding: 9px 10px">
+          <div style="display: flex; gap: 6px; align-items: center"><span class="m" style="font-size: 10px; background: #E5694F; color: #121411; padding: 1px 5px; border-radius: 3px">P1</span><span style="font-weight: 500">Loitering · main gate</span></div>
+          <div style="color: #9AA196; font-size: 12px; margin-top: 3px">Unknown person, 18 min, ×5</div>
+          <a href="#" style="font-size: 12px; font-weight: 500; text-decoration: none">Dispatch drone →</a>
+        </div>
+        <div style="border: 1px solid #2E322B; border-radius: 6px; padding: 9px 10px">
+          <div style="display: flex; gap: 6px; align-items: center"><span class="m" style="font-size: 10px; background: #E5694F; color: #121411; padding: 1px 5px; border-radius: 3px">P1</span><span style="font-weight: 500">Intrusion · warehouse</span></div>
+          <div style="color: #9AA196; font-size: 12px; margin-top: 3px">Restricted zone, 02:10</div>
+        </div>
+        <div style="border: 1px solid #2E322B; border-radius: 6px; padding: 9px 10px">
+          <div style="display: flex; gap: 6px; align-items: center"><span class="m" style="font-size: 10px; background: #E8B44A; color: #121411; padding: 1px 5px; border-radius: 3px">P2</span><span style="font-weight: 500">2 detections to review</span></div>
+          <div style="color: #9AA196; font-size: 12px; margin-top: 3px">Low confidence: rain, blur</div>
+          <a href="#" style="font-size: 12px; font-weight: 500; text-decoration: none">Review →</a>
+        </div>
+      </section>
+
+      <section style="padding: 14px 16px; display: flex; flex-direction: column; gap: 7px">
+        <div style="display: flex; justify-content: space-between; color: #9AA196; font-size: 12px"><span>Tracked today</span><span class="m">7</span></div>
+        <div style="display: flex; justify-content: space-between"><span>◆ Blue Ford F150</span><span class="m" style="color: #9AA196">2 visits</span></div>
+        <div style="display: flex; justify-content: space-between"><span>● PER-004 unknown</span><span class="m" style="color: #E5694F">on site</span></div>
+        <div style="display: flex; justify-content: space-between"><span>▲ Dark van</span><span class="m" style="color: #9AA196">01:30</span></div>
+        <div style="display: flex; justify-content: space-between"><span>● Guard (authorised)</span><span class="m" style="color: #9AA196">07:30</span></div>
+        <div style="display: flex; justify-content: space-between"><span>▲ Delivery van (known)</span><span class="m" style="color: #9AA196">09:15</span></div>
+      </section>
+    </aside>
+
+    <main style="flex-grow: 1; min-width: 0; display: flex; flex-direction: column">
+      <div style="flex-grow: 1; position: relative; background: #1A1E17; overflow: hidden">
+        <svg width="100%" height="100%" viewBox="0 0 800 560" preserveAspectRatio="none" style="position: absolute; inset: 0" aria-hidden="true">
+          <path d="M0 80 C 160 40 280 140 420 100 S 680 30 800 90" fill="none" stroke="#252A21" stroke-width="1"/>
+          <path d="M0 150 C 180 110 300 210 460 170 S 690 110 800 160" fill="none" stroke="#252A21" stroke-width="1"/>
+          <path d="M0 420 C 140 380 320 470 480 430 S 700 370 800 420" fill="none" stroke="#252A21" stroke-width="1"/>
+          <path d="M0 500 C 200 470 330 540 520 500 S 720 450 800 490" fill="none" stroke="#252A21" stroke-width="1"/>
+          <polygon points="90,170 720,150 740,470 70,490" fill="none" stroke="#C8E64A" stroke-opacity="0.35" stroke-dasharray="6 5"/>
+          <path d="M150 400 L 300 260 L 520 240 L 600 380 L 400 420 L 170 405" fill="none" stroke="#E6E8E1" stroke-opacity="0.55" stroke-dasharray="3 4" stroke-width="1.2"/>
+        </svg>
+        <div style="position: absolute; left: 12%; top: 64%; width: 18%; height: 20%; border: 1px solid #4A5240; background: rgba(200,230,74,0.04)"></div>
+        <div class="m" style="position: absolute; left: 12.5%; top: 65%; font-size: 11px; color: #B4BAAF">MAIN GATE</div>
+        <div style="position: absolute; left: 34%; top: 28%; width: 26%; height: 26%; border: 1px solid #7A3A2C; background: rgba(229,105,79,0.07)"></div>
+        <div class="m" style="position: absolute; left: 34.5%; top: 29%; font-size: 11px; color: #E9907C">WAREHOUSE · RESTRICTED</div>
+        <div style="position: absolute; left: 66%; top: 24%; width: 16%; height: 20%; border: 1px solid #4A5240"></div>
+        <div class="m" style="position: absolute; left: 66.5%; top: 25%; font-size: 11px; color: #B4BAAF">GARAGE</div>
+        <div style="position: absolute; left: 64%; top: 60%; width: 20%; height: 22%; border: 1px solid #4A5240"></div>
+        <div class="m" style="position: absolute; left: 64.5%; top: 61%; font-size: 11px; color: #B4BAAF">LOADING DOCK</div>
+        <div style="position: absolute; left: 41%; top: 66%; width: 14%; height: 16%; border: 1px solid #4A5240"></div>
+        <div class="m" style="position: absolute; left: 41.5%; top: 67%; font-size: 11px; color: #B4BAAF">STORAGE</div>
+
+        <div style="position: absolute; left: 19%; top: 70%; width: 14px; height: 14px; background: #E5694F; transform: rotate(45deg); outline: 4px solid rgba(229,105,79,0.25)"></div>
+        <div style="position: absolute; left: 46%; top: 38%; width: 12px; height: 12px; background: #E5694F; transform: rotate(45deg)"></div>
+        <div style="position: absolute; left: 47%; top: 73%; width: 12px; height: 12px; background: #E5694F; transform: rotate(45deg)"></div>
+        <div style="position: absolute; left: 73%; top: 70%; width: 12px; height: 12px; background: #E8B44A; transform: rotate(45deg)"></div>
+        <div style="position: absolute; left: 24%; top: 61%; width: 26px; height: 26px; border: 1.5px solid #E6E8E1; border-radius: 13px; display: flex; align-items: center; justify-content: center"><div style="width: 6px; height: 6px; border-radius: 3px; background: #E6E8E1"></div></div>
+        <div class="m" style="position: absolute; left: calc(24% + 32px); top: 61.5%; font-size: 11px; background: #121411; border: 1px solid #3A4033; padding: 2px 6px; border-radius: 4px">D-01 · 42 m</div>
+
+        <div style="position: absolute; top: 12px; left: 12px; right: 12px; display: flex; gap: 8px; align-items: center">
+          <div style="display: flex; gap: 4px; background: #121411; border: 1px solid #2E322B; border-radius: 6px; padding: 4px">
+            <span style="padding: 3px 8px; border-radius: 4px; background: #262A24">Zones</span><span style="padding: 3px 8px; border-radius: 4px; background: #262A24">Path</span><span style="padding: 3px 8px; border-radius: 4px; background: #262A24">Alerts</span><span style="padding: 3px 8px; color: #9AA196">Entities</span>
+          </div>
+          <label for="q" style="position: absolute; left: -9999px">Ask the agent or search frames</label>
+          <input id="q" placeholder="Ask the agent or search frames — “show all truck events”" style="flex-grow: 1; min-width: 0; font: 400 13px 'IBM Plex Sans', sans-serif; color: #E6E8E1; background: #121411; border: 1px solid #2E322B; border-radius: 6px; padding: 8px 12px">
+        </div>
+        <div class="m" style="position: absolute; left: 12px; bottom: 10px; font-size: 11px; color: #9AA196; background: #121411; padding: 4px 8px; border-radius: 4px">0 ─── 50 m · 23.0225 N, 72.5714 E</div>
+      </div>
+
+      <div style="height: 132px; flex-shrink: 0; border-top: 1px solid #262A24; padding: 10px 16px; display: flex; flex-direction: column; gap: 6px">
+        <div style="display: flex; justify-content: space-between; color: #9AA196; font-size: 12px"><span>Incident timeline</span><span class="m">10 alerts · 4 critical · 2 review</span></div>
+        <div style="display: grid; grid-template-columns: 90px minmax(0, 1fr); row-gap: 6px; align-items: center; font-size: 12px">
+          <span style="color: #9AA196">Security</span>
+          <div style="position: relative; height: 22px; border-bottom: 1px solid #262A24">
+            <span class="m" style="position: absolute; left: 8%; top: 2px; font-size: 11px; color: #9AA196">14:05 F150 ×2</span>
+            <span class="m" style="position: absolute; left: 38%; top: 2px; font-size: 11px; background: #3A1E17; color: #F0A08E; padding: 1px 6px; border-radius: 3px">23:56 Loitering</span>
+            <span class="m" style="position: absolute; left: 56%; top: 2px; font-size: 11px; color: #E8B44A">01:30 Van</span>
+            <span class="m" style="position: absolute; left: 70%; top: 2px; font-size: 11px; background: #3A1E17; color: #F0A08E; padding: 1px 6px; border-radius: 3px">02:10 Intrusion</span>
+          </div>
+          <span style="color: #9AA196">Safety</span>
+          <div style="position: relative; height: 22px; border-bottom: 1px solid #262A24">
+            <span class="m" style="position: absolute; left: 22%; top: 2px; font-size: 11px; color: #E8B44A">19:25 Battery low</span>
+            <span class="m" style="position: absolute; left: 82%; top: 2px; font-size: 11px; background: #3A1E17; color: #F0A08E; padding: 1px 6px; border-radius: 3px">03:00 Smoke</span>
+          </div>
+          <span></span>
+          <div class="m" style="display: flex; justify-content: space-between; font-size: 10px; color: #7D8479"><span>12:00</span><span>18:00</span><span>00:00</span><span>06:00</span></div>
+        </div>
+      </div>
+    </main>
+
+    <aside style="width: 340px; flex-shrink: 0; border-left: 1px solid #262A24; display: flex; flex-direction: column; overflow: hidden">
+      <section style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #262A24">
+        <div style="display: flex; gap: 8px; align-items: center"><span class="m" style="font-size: 11px; color: #121411; background: #E5694F; padding: 2px 6px; border-radius: 3px">CRITICAL</span><span style="color: #9AA196; font-size: 12px">Open · 12 min</span></div>
+        <div style="font-size: 18px; font-weight: 600; line-height: 1.25">Person loitering at main gate, 23:56.</div>
+        <div style="position: relative; height: 128px; background: #0B0C0A; border: 1px solid #262A24; border-radius: 6px; overflow: hidden">
+          <div class="m" style="position: absolute; top: 6px; left: 8px; right: 8px; display: flex; justify-content: space-between; font-size: 10px; color: #B4BAAF"><span>F-000129</span><span>ALT 42 m · BAT 61%</span></div>
+          <div style="position: absolute; left: 44%; top: 30%; width: 30px; height: 52px; border: 1.5px solid #E5694F"></div>
+          <div style="position: absolute; left: 8px; right: 8px; bottom: 6px; font-size: 11px; color: #D4D8CE">“Person standing near main gate, hood up, not moving.”</div>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px">
+          <div style="border: 1px solid #2E322B; border-radius: 6px; padding: 7px 9px"><div style="font-size: 11px; color: #9AA196">Dwell</div><div class="m" style="font-size: 15px">18 min</div></div>
+          <div style="border: 1px solid #2E322B; border-radius: 6px; padding: 7px 9px"><div style="font-size: 11px; color: #9AA196">Occurrences</div><div class="m" style="font-size: 15px">5</div></div>
+          <div style="border: 1px solid #2E322B; border-radius: 6px; padding: 7px 9px"><div style="font-size: 11px; color: #9AA196">Confidence</div><div class="m" style="font-size: 15px">0.80</div></div>
+          <div style="border: 1px solid #2E322B; border-radius: 6px; padding: 7px 9px"><div style="font-size: 11px; color: #9AA196">Rule</div><div class="m" style="font-size: 13px">loitering_night</div></div>
+        </div>
+        <div style="color: #C9CDC3; line-height: 1.45">Dwell exceeds the 300 s night threshold (22:00–05:00). Unknown entity; escalated after 5 occurrences. Evidence <span class="m" style="color: #C8E64A">F-125 · F-127 · F-129</span></div>
+        <div style="display: flex; gap: 8px">
+          <button style="flex-grow: 1; font: 600 13px 'IBM Plex Sans', sans-serif; color: #121411; background: #C8E64A; border: 0; border-radius: 6px; padding: 11px">Dispatch drone to gate</button>
+          <button style="font: 500 13px 'IBM Plex Sans', sans-serif; color: #E6E8E1; background: #262A24; border: 0; border-radius: 6px; padding: 11px 14px">Dismiss</button>
+        </div>
+      </section>
+      <section style="padding: 12px 16px; display: flex; flex-direction: column; gap: 8px">
+        <div style="color: #9AA196; font-size: 12px">Event log</div>
+        <div style="display: grid; grid-template-columns: 44px 10px minmax(0, 1fr); gap: 6px; align-items: baseline; font-size: 12px; row-gap: 7px">
+          <span class="m" style="color: #9AA196">00:08</span><span style="color: #E5694F">●</span><span>Loitering escalated to critical</span>
+          <span class="m" style="color: #9AA196">23:56</span><span style="color: #E5694F">●</span><span>PER-004 dwell passed 300 s at gate</span>
+          <span class="m" style="color: #9AA196">23:50</span><span style="color: #9AA196">●</span><span>PER-004 entered main gate</span>
+          <span class="m" style="color: #9AA196">22:35</span><span style="color: #E8B44A">●</span><span>Unknown vehicle at main gate</span>
+          <span class="m" style="color: #9AA196">22:10</span><span style="color: #E8B44A">●</span><span>Vehicle in rain sent to review (0.41)</span>
+        </div>
+      </section>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
