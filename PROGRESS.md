@@ -624,3 +624,12 @@ Full suite (clean serial run): 288 passed.
   **Note for later regeneration:** this changes real alert counts that `eval/results.json`,
   `eval/ablation.json` and `docs/report_draft.md` depend on — regenerating those is deferred until
   FIX-3/FIX-4/FIX-6 have all landed (one pass, not after each fix).
+- FIX-5 (summary ranking, `agent/summary.py`) — DONE — commit 82d64c7. TL cross-checked the new
+  5-tier priority table against all 9 real rule_ids in `core/rules/*.yaml` (complete coverage
+  confirmed), independently re-ran `one_sentence_summary()` against a real fresh day1 DB and got the
+  exact same sentence the SDE pasted (now leads with `restricted_zone_intrusion`/`fire_smoke` instead
+  of `low_battery_away_from_dock`), and re-tested the a/an grammar fix against all 9 real alert message
+  strings. Endorsed the SDE's judgment call placing `person_down` alongside `fire_smoke` (tier 2) as
+  reasonable. Full suite: 399 passed.
+
+**Wave A complete:** FIX-3, FIX-5, FIX-7 all DONE.
