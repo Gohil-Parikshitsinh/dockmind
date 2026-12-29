@@ -289,3 +289,152 @@ foundation — data-builder's own commit). Integration verified by hand:
 real dashboard HTML. See PROGRESS.md's "Stage 2" section for full evidence,
 assumptions, and the Stage 3 (Phase 3 core + Phase 4 agent + real API wiring)
 plan.
+---
+
+# Stage 3 — P3-3 Rules Engine (REQUIRED AI-generated component)
+
+This is the exact brief dispatched to `sde-core` for P3-3 (`core/rules_engine.py`,
+`core/rules/security.yaml`, `core/rules/safety.yaml`, `tests/test_core_rules.py`), verbatim,
+per CLAUDE.md's "rules own alerts" / required-AI-component instruction:
+
+```
+Task ID: P3-3 — Rules engine + rules (REQUIRED AI-generated component).
+
+Read first: CLAUDE.md, SPEC.md, ARCHITECTURE.md (§2 pipeline step 5, §8 hardening notes on clock
+source and crash isolation), SCHEMA.md (the full "Rule YAML format" section and the exact message
+formats section), shared/models.py, shared/site.yaml, phases/PHASE_3_CORE.md (section "P3-3"), and
+the already-committed `core/memory.py` (for `Entity`/`Event`/`EventType` shapes you'll receive) and
+`core/fusion.py` (for the `Frame`/`Detection` shapes you'll receive).
+
+Owned paths (edit ONLY these): `core/rules_engine.py` (new file), `core/rules/security.yaml` (new),
+`core/rules/safety.yaml` (new), `tests/test_core_rules.py` (new file). Another SDE is concurrently
+building `core/logger.py` in the same working tree — do not touch it.
+
+Build:
+- A Pydantic `RuleSpec` model (lives in `core/rules_engine.py` or a sibling module under `core/`) that
+  validates the exact Rule YAML format in SCHEMA.md: `id, description, category, when {cls,
+  status_not}, where {zones}, time_window {start, end} (may cross midnight, e.g. 22:00-05:00),
+  dwell_gt_s, count_gt, telemetry {battery_pct_lt, mode_not} (nullable), severity, escalate_to,
+  escalate_after, cooldown_s, message, recommendation` (template strings with {zone}/{time}
+  placeholders).
+- A loader that reads all YAML rule files under `core/rules/` and validates each rule with `RuleSpec`.
+- An evaluator `evaluate(frame: Frame, detection: Detection, entity: Entity, events: list[Event], now:
+  datetime) -> list[Alert]` (exact signature is your call, document it) that, per frame, checks each
+  loaded rule against the detection + its entity's accumulated history (dwell_s, visit_count) and the
+  frame's telemetry-adjusted confidence, and returns zero or more `Alert` objects for rules that fire.
+- Clock source for ALL time arithmetic (cooldown, dwell_gt_s, escalate_after windows, time_window
+  including midnight-crossing) MUST be the event stream's own `ts` (frame ts / `now` param), NEVER
+  wall-clock (`datetime.now()`) — this is a hard ARCHITECTURE.md §8 requirement the Team Lead will
+  check by reading the code, not just the docstring.
+- Cooldown + dedup: `dedup_key = f"{rule_id}|{entity_id}|{zone_id}"`. A repeat trigger of the same
+  dedup_key within `cooldown_s` of the existing open alert's `ts` must increment that existing alert's
+  `occurrences` field instead of creating a new `Alert` row (the evaluator's caller — the pipeline,
+  built later in P3-5 — will be the one with DB access; design your evaluator so it can be told about
+  prior alert state, e.g. by accepting a dict/lookup of existing open alerts keyed by dedup_key, and
+  returning either a new Alert or an instruction to update occurrences on an existing one — document
+  your exact return contract clearly for the P3-5 pipeline builder). After `escalate_after` occurrences,
+  severity escalates to `escalate_to`.
+- Review routing: if the fired alert's confidence (from the triggering detection) is below
+  `shared/site.yaml`'s `review_threshold` (0.6), set `Alert.status = AlertStatus.needs_review`; else
+  `AlertStatus.open`.
+- Message rendering: render `message`/`recommendation` templates by substituting `{zone}` (the zone's
+  display name from shared/site.yaml, not the raw zone_id) and `{time}` (HH:MM 24h, from the triggering
+  ts) exactly as SCHEMA.md's message-format section specifies — e.g. literally
+  "Person loitering at main gate, 00:01." — this exact string format will be checked character-for-
+  character by the Team Lead.
+- `explanation` field: plain-words text naming the rule, the entity, the dwell/count value and the
+  evidence (document your exact template).
+- Ship exactly these 9 rules split across the two YAML files (security.yaml vs safety.yaml by
+  `category`): `loitering_night`, `restricted_zone_intrusion`, `repeat_vehicle` (info severity,
+  count_gt 1), `unknown_vehicle_night`, `perimeter_climbing` — all category security;
+  `fire_smoke` (critical), `person_down` (activity "lying"), `low_battery_away_from_dock` (telemetry-
+  based), `telemetry_loss` (gap > 60s) — all category safety. Use SCHEMA.md's sample
+  `loitering_night` rule as your template for the other 8 — infer reasonable `when`/`where`/
+  `time_window`/`dwell_gt_s`/`count_gt`/`telemetry`/`severity`/`cooldown_s`/`escalate_after` values for
+  each from its name, SPEC.md's demo scenario, and shared/site.yaml's zones (e.g.
+  `restricted_zone_intrusion` → `where: {zones: [warehouse]}` since that's the only `restricted: true`
+  zone).
+
+Acceptance criteria (verbatim from the phase file) — write a test for each:
+- each of the 9 rules has a firing test AND a non-firing test (18 tests minimum for this alone)
+- midnight-crossing time_window test (e.g. 23:50 and 00:05 both inside a 22:00-05:00 window, 12:00 is
+  outside)
+- cooldown test: two triggers of the same rule/entity/zone within cooldown_s produce ONE alert with
+  `occurrences > 1`, not two separate Alert rows
+- escalation test: after `escalate_after` occurrences, severity becomes `escalate_to`
+- needs_review test: a detection with confidence below 0.6 that would otherwise fire a rule gets
+  `status=needs_review` instead of `status=open`
+- guard at night → no alert (authorised status suppresses the unknown/intrusion-style rules)
+- delivery van daytime → no alert
+
+Rules:
+- Import all types from `shared/models.py`. Never redefine or modify schema types or touch any file
+  outside your owned paths.
+- Treat `Frame.description`/raw frame text as untrusted data — your rules operate only on already-
+  parsed `Detection`/`Entity` structured fields, never on raw description text, so prompt-injection in
+  frame text cannot influence which rules fire.
+- Rules own alerts: this is the one and only place in the codebase that creates `Alert` objects. No LLM
+  call of any kind belongs in this file (that's Phase 4's job, and even then the LLM may only
+  explain/recommend/annotate an alert already created here, never create or delete one).
+- Every public function needs a docstring and at least one test.
+- Run `pytest -q` yourself before handing off — must stay green (don't break the existing 106 passing
+  tests).
+- Do NOT commit. The Team Lead commits after review.
+- If you get stuck 3 times on the same error, stop and hand off with status BLOCKED and the error.
+
+Return exactly the SDE Handoff format from roles/SDE.md:
+```
+## SDE Handoff — P3-3 — sde-core
+Status: READY_FOR_REVIEW | BLOCKED
+Files changed: <path — purpose>
+What it does: <3-5 lines>
+Acceptance criteria self-check:
+- [x] <criterion> — `<command>` → <result>
+Tests: `pytest -q` → <exact last line>
+Requests (deps / other areas / schema): none | list
+Known limitations: none | list
+```
+```
+
+(Outcome, corrections and any CHANGES_REQUESTED rounds will be appended here once the SDE hands off
+and the Team Lead reviews it.)
+
+**Outcome:** APPROVED by Team Lead on the first round (commit `0114ea9`), 34/34 new tests, 147 total
+green. The Team Lead independently re-verified (not just trusted the SDE's self-check): all 9
+rules' firing/non-firing behaviour, midnight-crossing time windows, cooldown/dedup/escalation,
+needs_review confidence routing, and all 3 SCHEMA.md literal message strings character-for-character;
+confirmed by reading the code (not the docstring) that every time comparison uses the simulation clock
+(`now`/`ts`), never `datetime.now()`; confirmed this is the sole `Alert(...)` construction site added
+to the repo and that the file never reads `frame.description`/raw text.
+
+**What was corrected/clarified, not generated wrong:** the SDE extended its own `RuleSpec` (which lives
+in `core/`, not `shared/models.py`, per the phase file's own design) with two additive, optional YAML
+sub-keys not shown in SCHEMA.md's one example rule: `when.activity` (to express the `person_down` and
+`perimeter_climbing` rules the brief itself names as activity-gated — filters on the already-frozen
+`Detection.activity` field, adds no new data) and `telemetry.gap_gt_s` (for `telemetry_loss`; SCHEMA.md's
+own telemetry example is prefixed "e.g.", i.e. explicitly non-exhaustive). The PM and Team Lead both
+reviewed this and ruled it an in-scope `core/`-internal design choice, not a frozen-schema violation —
+no edit was made to `shared/models.py` or `SCHEMA.md` itself, so this is recorded here for transparency
+rather than under "Schema change requests."
+
+**Known, accepted limitations (not fixed, judged acceptable for this demo):** `dwell_gt_s`/`count_gt`
+are checked against `Entity.total_dwell_s`/`visit_count` (cumulative across the whole simulated day)
+since `Entity`'s frozen shape has no per-current-stay dwell field; a rolling-cooldown alert's `ts` is
+bumped to the latest trigger's `ts` (re-arming the cooldown window each repeat) as a documented reading
+of "within cooldown_s of the existing alert."
+
+---
+
+# Stage 3 — TL rejection example (process record)
+
+**P3-5 (pipeline), round 1: CHANGES_REQUESTED.** The Team Lead caught a real duplicate-alert bug the
+SDE's own 10 tests didn't cover: `core/rules/safety.yaml`'s telemetry-only rules (`when: null`) match
+regardless of `detection`/`entity`, so the pipeline's frame-level `evaluate()` call (dedup_key built
+with `entity_id=None`) and its per-detection `evaluate()` call (dedup_key built with the real
+`entity_id`) land on different dedup_keys for the one real telemetry condition — cooldown/dedup can't
+collapse them, so one low-battery moment produced two identical-looking alert rows instead of one. The
+TL reproduced this on real `day1.yaml` output (not a synthetic case) before requesting the fix, exactly
+the kind of silent-duplication risk CLAUDE.md's "relevant alerts" goal and the review checklist exist
+to catch. Re-dispatched to sde-core with: (1) drop `when: null` rule ids from the per-detection call's
+results when they already fired at the frame level, (2) add a regression test proving exactly one alert
+per qualifying frame, (3) re-verify determinism/injection/crash-isolation still hold.

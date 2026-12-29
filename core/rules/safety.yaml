@@ -1,0 +1,68 @@
+# core/rules/safety.yaml — safety-category rules.
+# Format: SCHEMA.md "Rule YAML format" (plus core/rules_engine.py's documented
+# extensions: `telemetry.gap_gt_s` is new, used only by `telemetry_loss`).
+# Loaded + validated by core/rules_engine.py's `load_rules()` / `RuleSpec`.
+
+- id: fire_smoke
+  description: Fire or smoke detected on site
+  category: safety
+  when: { cls: [fire, smoke] }
+  where: null
+  time_window: null
+  dwell_gt_s: null
+  count_gt: null
+  telemetry: null
+  severity: critical
+  escalate_to: critical
+  escalate_after: 1
+  cooldown_s: 1800
+  message: "Fire or smoke detected at {zone}, {time}."
+  recommendation: "Alert fire services immediately; dispatch drone to {zone} to confirm extent."
+
+- id: person_down
+  description: Person detected lying on the ground, possible medical emergency
+  category: safety
+  when: { cls: person, activity: lying }
+  where: null
+  time_window: null
+  dwell_gt_s: null
+  count_gt: null
+  telemetry: null
+  severity: critical
+  escalate_to: critical
+  escalate_after: 1
+  cooldown_s: 1800
+  message: "Person down at {zone}, {time}."
+  recommendation: "Dispatch drone to {zone} immediately; alert emergency services."
+
+- id: low_battery_away_from_dock
+  description: Drone battery critically low while away from the dock
+  category: safety
+  when: null
+  where: null
+  time_window: null
+  dwell_gt_s: null
+  count_gt: null
+  telemetry: { battery_pct_lt: 20, mode_not: [docked] }
+  severity: high
+  escalate_to: critical
+  escalate_after: 2
+  cooldown_s: 900
+  message: "Drone battery low ({battery_pct}%) away from dock, {time}."
+  recommendation: "Command the drone to return to dock immediately."
+
+- id: telemetry_loss
+  description: No fresh telemetry received for longer than the expected cadence
+  category: safety
+  when: null
+  where: null
+  time_window: null
+  dwell_gt_s: null
+  count_gt: null
+  telemetry: { gap_gt_s: 60 }
+  severity: medium
+  escalate_to: high
+  escalate_after: 2
+  cooldown_s: 300
+  message: "Drone telemetry lost, {time}."
+  recommendation: "Check drone link and dock connectivity; switch to manual oversight if needed."

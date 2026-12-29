@@ -7,8 +7,15 @@
 //                 Flipping this flag (and nothing else) is meant to be enough once a
 //                 real backend exists; no caller code should need to change.
 //
-// Owned by ui-builder (Stage 2, Phase 5 — dashboard screens on fake data).
-const MOCK = true;
+// P5-3: MOCK is now false (a real backend exists). On top of that, a runtime
+// health-check fallback (see "_isMockActive" below) pings /health once per
+// page session; if that ping fails (backend down/unreachable), every
+// function below falls back to acting as if MOCK were true, so the
+// dashboard still shows something instead of a blank/broken page. This is
+// the "automatic fallback to mock files" required by the Phase 5 brief.
+//
+// Owned by sde-fullstack (Phase 5 — wiring the dashboard to the real API).
+const MOCK = false;
 
 const API_BASE = ""; // same-origin, e.g. served by FastAPI per ARCHITECTURE.md §1/§4
 const MOCK_BASE = "mock"; // relative to ui/index.html
@@ -44,15 +51,101 @@ async function _postJSON(path, body) {
   return res.json();
 }
 
+// ---------------------------------------------------------------------------
+// Graceful variants for endpoints that are known/expected to still be bare
+// 501 stubs on the real backend today (Phase 4 modules / eval results not
+// built yet, and P5-2's live replay). Per the Phase 5 brief: "treat every
+// API response as potentially a 501/error — the UI must degrade gracefully
+// (show a friendly 'not available yet' message), never show a raw
+// crash/blank panel." These never throw: on any non-ok response or network
+// error they resolve to `{ ...fallback, unavailable: true, detail }` instead
+// of rejecting, so callers (and Promise.all in app.js's init()) never crash.
+// ---------------------------------------------------------------------------
+async function _getJSONGraceful(path, fallback) {
+  try {
+    const res = await fetch(`${API_BASE}${path}`);
+    if (!res.ok) {
+      const detail = await _safeDetail(res);
+      return { ...fallback, unavailable: true, detail };
+    }
+    return await res.json();
+  } catch (e) {
+    return { ...fallback, unavailable: true, detail: e.message };
+  }
+}
+
+async function _postJSONGraceful(path, body, fallback) {
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body || {}),
+    });
+    if (!res.ok) {
+      const detail = await _safeDetail(res);
+      return { ...fallback, unavailable: true, detail };
+    }
+    return await res.json();
+  } catch (e) {
+    return { ...fallback, unavailable: true, detail: e.message };
+  }
+}
+
+async function _safeDetail(res) {
+  try {
+    const j = await res.json();
+    if (j && j.detail) return j.detail;
+  } catch (_) {
+    /* body wasn't JSON (or empty) — fall through to the generic message */
+  }
+  return `HTTP ${res.status}`;
+}
+
 function _parseTs(ts) {
   return new Date(ts).getTime();
+}
+
+// ---------------------------------------------------------------------------
+// Runtime mock fallback: ping /health once per page load; if it fails, every
+// function below behaves as though MOCK were true for the rest of the
+// session (the mock/*.json files become the de-facto data source). The
+// health check itself never throws — any failure (network error, non-2xx)
+// is treated as "backend unreachable".
+// ---------------------------------------------------------------------------
+let _liveReachable = null; // null = not checked yet; true/false after the first check
+let _healthCheckPromise = null;
+
+async function _checkBackendOnce() {
+  if (MOCK) {
+    _liveReachable = false;
+    return false;
+  }
+  if (_healthCheckPromise) return _healthCheckPromise;
+  _healthCheckPromise = (async () => {
+    try {
+      const res = await fetch(`${API_BASE}/health`);
+      _liveReachable = res.ok;
+    } catch (e) {
+      _liveReachable = false;
+    }
+    return _liveReachable;
+  })();
+  return _healthCheckPromise;
+}
+
+// Every exported function calls this first. Returns true if the function
+// should take the MOCK/*.json path: either MOCK is hardcoded true, or the
+// one-time /health ping failed.
+async function _isMockActive() {
+  await _checkBackendOnce();
+  return MOCK || _liveReachable === false;
 }
 
 // ---------------------------------------------------------------------------
 // GET /api/frames?start=&end=&object=&zone=&q=
 // ---------------------------------------------------------------------------
 async function getFrames({ start, end, object, zone, q } = {}) {
-  if (MOCK) {
+  if (await _isMockActive()) {
     let frames = await _loadMock("frames");
     if (start) frames = frames.filter((f) => _parseTs(f.ts) >= _parseTs(start));
     if (end) frames = frames.filter((f) => _parseTs(f.ts) <= _parseTs(end));
@@ -79,7 +172,7 @@ async function getFrames({ start, end, object, zone, q } = {}) {
 // GET /api/alerts?severity=&status=
 // ---------------------------------------------------------------------------
 async function getAlerts({ severity, status } = {}) {
-  if (MOCK) {
+  if (await _isMockActive()) {
     let alerts = await _loadMock("alerts");
     if (severity) alerts = alerts.filter((a) => a.severity === severity);
     if (status) alerts = alerts.filter((a) => a.status === status);
@@ -93,14 +186,12 @@ async function getAlerts({ severity, status } = {}) {
 
 // ---------------------------------------------------------------------------
 // POST /api/alerts/{id}/ack
-// Workaround note: SCHEMA.md/ARCHITECTURE.md define one alert-mutation endpoint
-// (ack). Rather than invent a new endpoint for the Review queue's Confirm/Dismiss
-// actions, we reuse it with an optional {status} body — Confirm -> status "open",
-// Dismiss -> status "false_positive", plain Ack -> status "ack". In MOCK mode this
-// only updates the in-memory cached copy of alerts.json (never writes the file).
+// Plain acknowledge only (status -> "ack"). The Review queue's Confirm/
+// Dismiss actions use the dedicated `setAlertStatus()` below instead (the
+// approved `/api/alerts/{id}/status` addition), per the Phase 5 brief.
 // ---------------------------------------------------------------------------
 async function ackAlert(id, { status } = {}) {
-  if (MOCK) {
+  if (await _isMockActive()) {
     const alerts = await _loadMock("alerts");
     const alert = alerts.find((a) => a.alert_id === id);
     if (!alert) throw new Error(`unknown alert ${id}`);
@@ -111,10 +202,26 @@ async function ackAlert(id, { status } = {}) {
 }
 
 // ---------------------------------------------------------------------------
+// POST /api/alerts/{id}/status {"status": "open"|"false_positive"|"ack"|"resolved"}
+// Approved Phase 5 addition (ARCHITECTURE.md §4 / phases/PHASE_5...md P5-1).
+// Backs the Review queue: Confirm -> "open", Dismiss -> "false_positive".
+// ---------------------------------------------------------------------------
+async function setAlertStatus(id, status) {
+  if (await _isMockActive()) {
+    const alerts = await _loadMock("alerts");
+    const alert = alerts.find((a) => a.alert_id === id);
+    if (!alert) throw new Error(`unknown alert ${id}`);
+    alert.status = status;
+    return { ...alert };
+  }
+  return _postJSON(`/api/alerts/${id}/status`, { status });
+}
+
+// ---------------------------------------------------------------------------
 // GET /api/entities
 // ---------------------------------------------------------------------------
 async function getEntities() {
-  if (MOCK) return _loadMock("entities");
+  if (await _isMockActive()) return _loadMock("entities");
   return _getJSON("/api/entities");
 }
 
@@ -122,24 +229,31 @@ async function getEntities() {
 // GET /api/logs
 // ---------------------------------------------------------------------------
 async function getLogs() {
-  if (MOCK) return _loadMock("logs");
+  if (await _isMockActive()) return _loadMock("logs");
   return _getJSON("/api/logs");
 }
 
 // ---------------------------------------------------------------------------
-// GET /api/summary
+// GET /api/summary -> { text, source: "live"|"cached"|"fallback" }
+// The AI-source badge in the header reads whatever `source` the real
+// endpoint returns as-is (today that's always "fallback" until P4-3 lands;
+// this needs no UI change when it starts returning "live"/"cached").
 // ---------------------------------------------------------------------------
 async function getSummary() {
-  if (MOCK) return _loadMock("summary");
+  if (await _isMockActive()) return _loadMock("summary");
   return _getJSON("/api/summary");
 }
 
 // ---------------------------------------------------------------------------
 // POST /api/ask {question} -> { answer, cited_frames[], source }
 // MOCK: a canned stub that still cites real frame IDs from frames.json.
+// REAL: graceful — `agent/qa.py` (P4-4) is not built yet, so the real
+// endpoint currently returns a bare 501; this resolves to a friendly
+// "not available yet" answer (source "fallback") instead of throwing, so
+// Ask-the-agent degrades gracefully rather than crashing the chat panel.
 // ---------------------------------------------------------------------------
 async function ask(question) {
-  if (MOCK) {
+  if (await _isMockActive()) {
     const frames = await _loadMock("frames");
     const qq = (question || "").toLowerCase();
 
@@ -198,14 +312,25 @@ async function ask(question) {
       source: "fallback",
     };
   }
-  return _postJSON("/api/ask", { question });
+  return _postJSONGraceful(
+    "/api/ask",
+    { question },
+    {
+      answer: "Ask-the-agent isn't available yet (the Q&A module, P4-4, hasn't been built).",
+      cited_frames: [],
+      source: "fallback",
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
 // POST /api/rules/from-text {text} -> { yaml, valid, diff } (needs human approval)
+// REAL: graceful — `agent/nl_rules.py` (P4-6) is not built yet, so the real
+// endpoint currently returns a bare 501; resolves to a friendly placeholder
+// instead of throwing.
 // ---------------------------------------------------------------------------
 async function getRulesFromText(text) {
-  if (MOCK) {
+  if (await _isMockActive()) {
     const yaml = [
       "- id: nl_generated_rule",
       "  description: " + JSON.stringify(text || ""),
@@ -218,15 +343,27 @@ async function getRulesFromText(text) {
     ].join("\n");
     return { yaml, valid: true, diff: "+ (new rule, mock preview only — no rules file is written)" };
   }
-  return _postJSON("/api/rules/from-text", { text });
+  return _postJSONGraceful(
+    "/api/rules/from-text",
+    { text },
+    {
+      yaml: "",
+      valid: false,
+      diff: "Rule drafting isn't available yet (the NL→rules module, P4-6, hasn't been built).",
+    }
+  );
 }
 
 // ---------------------------------------------------------------------------
 // GET /api/metrics -> contents of eval/results.json
+// REAL: graceful — `eval/results.json` doesn't exist yet, so the real
+// endpoint currently returns a bare 501; resolves to `{ unavailable: true }`
+// instead of throwing, so app.js's init() Promise.all never rejects over
+// this one still-missing panel.
 // ---------------------------------------------------------------------------
 async function getMetrics() {
-  if (MOCK) return _loadMock("metrics");
-  return _getJSON("/api/metrics");
+  if (await _isMockActive()) return _loadMock("metrics");
+  return _getJSONGraceful("/api/metrics", {});
 }
 
 // ---------------------------------------------------------------------------
@@ -234,10 +371,14 @@ async function getMetrics() {
 // dashboard needs the day's drone path for the Leaflet map, so in MOCK mode we
 // serve it from telemetry_path.json. In real mode we fall back to reading it
 // off indexed frames' telemetry_id via /api/frames, since there is no frozen
-// telemetry-list endpoint yet — this is a UI convenience, not a schema change.)
+// telemetry-list endpoint yet — this is a UI convenience, not a schema change.
+// Known limitation (documented in the handoff): still returns `[]` in real
+// mode today, since there is no endpoint that resolves a telemetry_id to a
+// lat/lon/alt/battery reading either; the Map panel shows a friendly
+// "not available" note instead of a blank/broken map when this is empty.)
 // ---------------------------------------------------------------------------
 async function getTelemetryPath() {
-  if (MOCK) return _loadMock("telemetry_path");
+  if (await _isMockActive()) return _loadMock("telemetry_path");
   // Best-effort real-mode fallback: no dedicated endpoint exists yet.
   return [];
 }
@@ -245,14 +386,22 @@ async function getTelemetryPath() {
 // GET /health
 async function getHealth() {
   if (MOCK) return { ok: true };
-  return _getJSON("/health");
+  try {
+    return await _getJSON("/health");
+  } catch (e) {
+    return { ok: false };
+  }
 }
 
 // POST /api/run?scenario=day1&speed=60
+// REAL: graceful — P5-2 (live replay + SSE) isn't built yet, so the real
+// endpoint currently returns a bare 501; resolves to a friendly status
+// object instead of throwing, so the "Replay day" button degrades
+// gracefully rather than crashing the page.
 async function runScenario({ scenario = "day1", speed = 60 } = {}) {
-  if (MOCK) return { ok: true, scenario, speed, started: true };
+  if (await _isMockActive()) return { ok: true, scenario, speed, started: true };
   const params = new URLSearchParams({ scenario, speed: String(speed) });
-  return _postJSON(`/api/run?${params.toString()}`);
+  return _postJSONGraceful(`/api/run?${params.toString()}`, {}, { ok: false, started: false });
 }
 
 // ---------------------------------------------------------------------------
@@ -260,6 +409,12 @@ async function runScenario({ scenario = "day1", speed = 60 } = {}) {
 // Returns a small controller object: { onLog(cb), onAlert(cb), onFrame(cb), start(), stop() }.
 // MOCK: replays logs.json / alerts.json / frames.json on a timer, in time order,
 // to simulate a live feed. Real mode opens an actual EventSource.
+// REAL: P5-2 isn't built yet, so `/api/stream` currently 501s immediately.
+// A plain EventSource would otherwise retry forever (browser default
+// behaviour) and spam the console; `onerror` here closes the connection
+// after the first failure instead, so there's no reconnect loop — the live
+// feed panel just stays empty (already handled gracefully by the template's
+// "No live alerts." empty state) rather than erroring.
 // ---------------------------------------------------------------------------
 function createStream() {
   const handlers = { log: [], alert: [], frame: [] };
@@ -271,7 +426,7 @@ function createStream() {
   }
 
   async function start({ speed = 30 } = {}) {
-    if (MOCK) {
+    if (await _isMockActive()) {
       stop();
       const [logs, alerts, frames] = await Promise.all([
         _loadMock("logs"),
@@ -297,6 +452,7 @@ function createStream() {
       }, intervalMs);
       return;
     }
+    stop();
     es = new EventSource(`${API_BASE}/api/stream`);
     es.addEventListener("log", (e) => {
       const data = JSON.parse(e.data);
@@ -310,6 +466,11 @@ function createStream() {
       const data = JSON.parse(e.data);
       handlers.frame.forEach((cb) => cb(data));
     });
+    es.onerror = () => {
+      // /api/stream isn't built yet (P5-2) -> 501 -> immediate error.
+      // Close rather than let the browser retry forever.
+      stop();
+    };
   }
 
   function stop() {
@@ -337,6 +498,7 @@ window.DockmindAPI = {
   getFrames,
   getAlerts,
   ackAlert,
+  setAlertStatus,
   getEntities,
   getLogs,
   getSummary,

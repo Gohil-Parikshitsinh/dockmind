@@ -1,0 +1,498 @@
+{
+  "full_system": {
+    "config": "full_system",
+    "scenario": "day1",
+    "detection": {
+      "overall": {
+        "tp": 84,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "per_class": {
+        "animal": {
+          "tp": 25,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "car": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "motorcycle": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "person": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "smoke": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "truck": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "van": {
+          "tp": 23,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      }
+    },
+    "alerts": {
+      "precision": 0.9230769230769231,
+      "recall": 1.0,
+      "false_alarms_per_hour": 0.05128205128205128,
+      "alerts_total": 13,
+      "false_alarms_total": 1,
+      "expectations_total": 17,
+      "expectations_covered": 17,
+      "simulated_hours": 19.5
+    },
+    "entity_reid": {
+      "accuracy": 1.0,
+      "groups_total": 1,
+      "groups_consistent": 1,
+      "groups_ambiguous": 0,
+      "merge_errors": 0,
+      "details": {
+        "VEH-001": {
+          "frame_ids": [
+            "F-000037",
+            "F-000052"
+          ],
+          "resolved_entity_ids": [
+            "VEH-012"
+          ],
+          "consistent": true
+        }
+      }
+    },
+    "time_to_alert": {
+      "p50_s": 0.0,
+      "p95_s": 575.9999999999997,
+      "n": 13,
+      "skipped": 0
+    },
+    "processing_speed": {
+      "ms_per_frame": 1.9108721666634665,
+      "frame_count": 150,
+      "elapsed_s": 0.28663082499952
+    },
+    "counts": {
+      "frames": 150,
+      "entities": 77,
+      "alerts_total": 13,
+      "alerts_by_severity": {
+        "info": 1,
+        "high": 6,
+        "critical": 4,
+        "medium": 2
+      },
+      "needs_review": 0
+    },
+    "run_result": {
+      "frames_processed": 150,
+      "frames_failed": 0,
+      "entities_created": 77,
+      "alerts_created": 13,
+      "alerts_updated": 5,
+      "errors": []
+    }
+  },
+  "no_entity_memory": {
+    "config": "no_entity_memory",
+    "scenario": "day1",
+    "detection": {
+      "overall": {
+        "tp": 84,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "per_class": {
+        "animal": {
+          "tp": 25,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "car": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "motorcycle": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "person": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "smoke": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "truck": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "van": {
+          "tp": 23,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      }
+    },
+    "alerts": {
+      "precision": 0.9090909090909091,
+      "recall": 0.6470588235294118,
+      "false_alarms_per_hour": 0.05128205128205128,
+      "alerts_total": 11,
+      "false_alarms_total": 1,
+      "expectations_total": 17,
+      "expectations_covered": 11,
+      "simulated_hours": 19.5
+    },
+    "entity_reid": {
+      "accuracy": 0.0,
+      "groups_total": 1,
+      "groups_consistent": 0,
+      "groups_ambiguous": 0,
+      "merge_errors": 0,
+      "details": {
+        "VEH-001": {
+          "frame_ids": [
+            "F-000037",
+            "F-000052"
+          ],
+          "resolved_entity_ids": [
+            "VEH-012",
+            "VEH-017"
+          ],
+          "consistent": false
+        }
+      }
+    },
+    "time_to_alert": {
+      "p50_s": 0.0,
+      "p95_s": 240.0,
+      "n": 11,
+      "skipped": 0
+    },
+    "processing_speed": {
+      "ms_per_frame": 1.7017532133346929,
+      "frame_count": 150,
+      "elapsed_s": 0.2552629820002039
+    },
+    "counts": {
+      "frames": 150,
+      "entities": 84,
+      "alerts_total": 11,
+      "alerts_by_severity": {
+        "high": 6,
+        "critical": 3,
+        "medium": 2
+      },
+      "needs_review": 0
+    },
+    "run_result": {
+      "frames_processed": 150,
+      "frames_failed": 0,
+      "entities_created": 84,
+      "alerts_created": 11,
+      "alerts_updated": 1,
+      "errors": []
+    }
+  },
+  "no_cooldown_dedup": {
+    "config": "no_cooldown_dedup",
+    "scenario": "day1",
+    "detection": {
+      "overall": {
+        "tp": 84,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "per_class": {
+        "animal": {
+          "tp": 25,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "car": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "motorcycle": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "person": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "smoke": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "truck": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "van": {
+          "tp": 23,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      }
+    },
+    "alerts": {
+      "precision": 0.9444444444444444,
+      "recall": 1.0,
+      "false_alarms_per_hour": 0.05128205128205128,
+      "alerts_total": 18,
+      "false_alarms_total": 1,
+      "expectations_total": 17,
+      "expectations_covered": 17,
+      "simulated_hours": 19.5
+    },
+    "entity_reid": {
+      "accuracy": 1.0,
+      "groups_total": 1,
+      "groups_consistent": 1,
+      "groups_ambiguous": 0,
+      "merge_errors": 0,
+      "details": {
+        "VEH-001": {
+          "frame_ids": [
+            "F-000037",
+            "F-000052"
+          ],
+          "resolved_entity_ids": [
+            "VEH-012"
+          ],
+          "consistent": true
+        }
+      }
+    },
+    "time_to_alert": {
+      "p50_s": 0.0,
+      "p95_s": 0.0,
+      "n": 18,
+      "skipped": 0
+    },
+    "processing_speed": {
+      "ms_per_frame": 1.4720732999982526,
+      "frame_count": 150,
+      "elapsed_s": 0.2208109949997379
+    },
+    "counts": {
+      "frames": 150,
+      "entities": 77,
+      "alerts_total": 18,
+      "alerts_by_severity": {
+        "info": 1,
+        "high": 13,
+        "medium": 2,
+        "critical": 2
+      },
+      "needs_review": 0
+    },
+    "run_result": {
+      "frames_processed": 150,
+      "frames_failed": 0,
+      "entities_created": 77,
+      "alerts_created": 18,
+      "alerts_updated": 0,
+      "errors": []
+    }
+  },
+  "no_review_routing": {
+    "config": "no_review_routing",
+    "scenario": "day1",
+    "detection": {
+      "overall": {
+        "tp": 84,
+        "fp": 0,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0
+      },
+      "per_class": {
+        "animal": {
+          "tp": 25,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "car": {
+          "tp": 11,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "motorcycle": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "person": {
+          "tp": 21,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "smoke": {
+          "tp": 1,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "truck": {
+          "tp": 2,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        },
+        "van": {
+          "tp": 23,
+          "fp": 0,
+          "fn": 0,
+          "precision": 1.0,
+          "recall": 1.0
+        }
+      }
+    },
+    "alerts": {
+      "precision": 0.9230769230769231,
+      "recall": 1.0,
+      "false_alarms_per_hour": 0.05128205128205128,
+      "alerts_total": 13,
+      "false_alarms_total": 1,
+      "expectations_total": 17,
+      "expectations_covered": 17,
+      "simulated_hours": 19.5
+    },
+    "entity_reid": {
+      "accuracy": 1.0,
+      "groups_total": 1,
+      "groups_consistent": 1,
+      "groups_ambiguous": 0,
+      "merge_errors": 0,
+      "details": {
+        "VEH-001": {
+          "frame_ids": [
+            "F-000037",
+            "F-000052"
+          ],
+          "resolved_entity_ids": [
+            "VEH-012"
+          ],
+          "consistent": true
+        }
+      }
+    },
+    "time_to_alert": {
+      "p50_s": 0.0,
+      "p95_s": 575.9999999999997,
+      "n": 13,
+      "skipped": 0
+    },
+    "processing_speed": {
+      "ms_per_frame": 1.5779903533317945,
+      "frame_count": 150,
+      "elapsed_s": 0.23669855299976916
+    },
+    "counts": {
+      "frames": 150,
+      "entities": 77,
+      "alerts_total": 13,
+      "alerts_by_severity": {
+        "info": 1,
+        "high": 6,
+        "critical": 4,
+        "medium": 2
+      },
+      "needs_review": 0
+    },
+    "run_result": {
+      "frames_processed": 150,
+      "frames_failed": 0,
+      "entities_created": 77,
+      "alerts_created": 13,
+      "alerts_updated": 5,
+      "errors": []
+    }
+  }
+}

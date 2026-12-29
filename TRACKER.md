@@ -14,30 +14,36 @@ Rule: a task is READY when it is `TODO` and all its deps are `DONE`. Max 3 paral
 ## Board
 | ID | Task | Owner | Priority | Deps | Status | Commit / note |
 |---|---|---|---|---|---|---|
-| P3-1 | Telemetry fusion | sde-core | Must | – | TODO | |
-| P3-2 | Entity memory | sde-core | Must | – | TODO | |
-| P3-3 | Rules engine + rules (AI-generated component) | sde-core | Must | P3-2 | TODO | |
-| P3-4 | Logger | sde-core | Must | P3-2 | TODO | |
-| P3-5 | Pipeline + persistence | sde-core | Must | P3-1, P3-3, P3-4 | TODO | |
-| P3-6 | Core scenario tests | sde-core | Must | P3-5 | TODO | |
-| P4-1 | LLM provider chain + cache + fallback | sde-agent | Should | – | TODO | |
-| P4-2 | Agent tools | sde-agent | Should | P3-5 | TODO | |
-| P4-3 | Summaries (one-sentence + hourly) | sde-agent | Should | P4-1, P4-2 | TODO | |
-| P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | TODO | |
-| P4-5 | Recommendations | sde-agent | Should | P3-3 | TODO | |
-| P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | TODO | |
-| P4-7 | LLM extraction hook | sde-agent | Could | P4-1 | TODO | |
-| P4-8 | Pattern-of-life baseline | sde-agent | Could | P3-5 | TODO | |
-| P5-1 | REST endpoints + status endpoint + startup seed | sde-fullstack | Must | P3-5 | TODO | |
-| P5-2 | Live replay + SSE | sde-fullstack | Should | P5-1 | TODO | |
-| P5-3 | Wire dashboard to real API | sde-fullstack | Must | P5-1 | TODO | |
-| P5-4 | Deploy readiness + smoke test | sde-fullstack | Must | P5-1 | TODO | |
-| P6-1 | Metrics harness | sde-eval | Must | P3-5 | TODO | |
-| P6-2 | Ablation study | sde-eval | Should | P6-1 | TODO | |
-| P6-3 | E2E + Q&A eval | sde-eval | Should | P4-4, P5-1 | TODO | |
-| P6-4 | Report draft | PM | Should | P6-1 | TODO | |
-| P6-5 | Video script | PM | Should | P6-4 | TODO | |
-| P6-6 | README | PM | Must | P5-4 | TODO | |
+| P3-1 | Telemetry fusion | sde-core | Must | – | DONE | f7539e0 |
+| P3-2 | Entity memory | sde-core | Must | – | DONE | 5256c60 |
+| P3-3 | Rules engine + rules (AI-generated component) | sde-core | Must | P3-2 | DONE | 0114ea9 |
+| P3-4 | Logger | sde-core | Must | P3-2 | DONE | 08041bb |
+| P3-5 | Pipeline + persistence | sde-core | Must | P3-1, P3-3, P3-4 | DONE | fb7d646 (round 2; round 1 CHANGES_REQUESTED) |
+| FIX-1 | Person re-ID bug: guard-then-unknown merge defeats loitering/restricted-zone alerts | sde-core | Must | P3-5 | DONE | a187931 |
+| FIX-2 | Pipeline writes `detections.entity_id` before memory backfills it (always NULL) | sde-core | Must | P3-5 | DONE | 066b86f |
+| P3-6 | Core scenario tests | sde-core | Must | P3-5, FIX-1 | DONE | 5f5737b |
+| P4-1 | LLM provider chain + cache + fallback | sde-agent | Should | – | DONE | 799c862 |
+| P4-2 | Agent tools | sde-agent | Should | P3-5 | DONE | f875bd4 |
+| P4-3 | Summaries (one-sentence + hourly) | sde-agent | Should | P4-1, P4-2 | DONE | 7077482 |
+| WIRE-2 | Wire `agent/tools.py::get_summary()` to call the real `agent.summary.one_sentence_summary()` (currently a placeholder synthesizing text from raw counts) + simplify `api/routes.py`'s now-redundant reshaping | sde-agent + sde-fullstack | Could | P4-3 | DONE | 2cd45d0 (coordinated 2-part task) |
+| P4-4 | Follow-up Q&A with citations | sde-agent | Should | P4-1, P4-2 | DONE | dc6e138 |
+| P4-5 | Recommendations | sde-agent | Should | P3-3 | DONE | e593a69 |
+| P4-6 | NL → YAML rule drafts | sde-agent | Could | P3-3, P4-1 | DONE | 2afe7b1 |
+| P4-7 | LLM extraction hook | sde-agent | Could | P4-1 | DONE | 08d74af |
+| P4-8 | Pattern-of-life baseline | sde-agent | Could | P3-5 | DONE | 27fdf70 |
+| P5-1 | REST endpoints + status endpoint + startup seed | sde-fullstack | Must | P3-5 | DONE | fdf7a38 |
+| P5-2 | Live replay + SSE | sde-fullstack | Should | P5-1 | DONE | 6f442c3 |
+| P5-3 | Wire dashboard to real API | sde-fullstack | Must | P5-1 | DONE | 1bbb7e1 |
+| P5-4 | Deploy readiness + smoke test | sde-fullstack | Must | P5-1 | DONE | c1b40e4 |
+| P6-1 | Metrics harness | sde-eval | Must | P3-5 | DONE | f01d965 |
+| DATA-1 | Backfill `expected_alert_rule` in day1.yaml ground_truth (currently all null, makes alert precision=0.0 misleading) | sde-core | Must | P6-1 | DONE | de9d5ef |
+| TESTFIX-1 | `test_cli_writes_valid_json_and_markdown` overwrites tracked `eval/ablation.json`/`.md` on every test run (spurious dirty working tree) | sde-eval | Should | P6-2 | DONE | 50f3de9 |
+| P6-2 | Ablation study | sde-eval | Should | P6-1 | DONE | f5418a2 |
+| P6-3 | E2E + Q&A eval | sde-eval | Should | P4-4, P5-1 | DONE | 8f83872 |
+| WIRE-1 | Wire `POST /api/ask` (still 501 stub) to call the now-built `agent.qa.ask()` | sde-fullstack | Should | P4-4, P5-2 | DONE | 8c8d9ed |
+| P6-4 | Report draft | PM | Should | P6-1 | DONE | docs/report_draft.md written, every number traced to eval/*.json |
+| P6-5 | Video script | PM | Should | P6-4 | DONE | docs/video_script.md written, timestamps + on-screen actions, TL rejection example included |
+| P6-6 | README | PM | Must | P5-4 | DONE | README.md rewritten |
 
 ## Suggested waves (PM may adapt by deps)
 1. P3-1 ‖ P3-2 ‖ P4-1
