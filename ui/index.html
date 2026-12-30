@@ -373,11 +373,20 @@
       <section class="glass p-4 flex-1 min-h-0 flex flex-col overflow-hidden fade-up" aria-label="Event log">
         <div class="flex items-center justify-between mb-2 shrink-0">
           <span class="caption">Event log</span>
-          <span class="mono caption" x-text="logs.length"></span>
+          <span class="mono caption" x-text="displayLogs.length"></span>
+        </div>
+        <!-- G-13: Key events (default) / All toggle -->
+        <div class="flex items-center gap-1.5 mb-2 shrink-0" role="group" aria-label="Event log filter">
+          <button type="button" @click="logFilter='key'" :aria-pressed="logFilter==='key' ? 'true' : 'false'"
+            class="caption glass-ctrl border px-2" style="min-height:44px; text-transform:none; letter-spacing:normal;"
+            :style="logFilter==='key' ? 'color:var(--accent); border-color:var(--accent);' : 'color:var(--muted); border-color:var(--border);'">Key events</button>
+          <button type="button" @click="logFilter='all'" :aria-pressed="logFilter==='all' ? 'true' : 'false'"
+            class="caption glass-ctrl border px-2" style="min-height:44px; text-transform:none; letter-spacing:normal;"
+            :style="logFilter==='all' ? 'color:var(--accent); border-color:var(--accent);' : 'color:var(--muted); border-color:var(--border);'">All</button>
         </div>
         <div class="overflow-y-auto flex-1 space-y-1">
-          <template x-if="!loading && logs.length === 0"><p class="glass-body" style="color:var(--muted);">No log lines yet.</p></template>
-          <template x-for="(log, i) in logs" :key="i">
+          <template x-if="!loading && displayLogs.length === 0"><p class="glass-body" style="color:var(--muted);">No log lines yet.</p></template>
+          <template x-for="(log, i) in displayLogs" :key="i">
             <div class="flex gap-2 px-1 py-1 glass-ctrl hover:bg-white/[0.04]">
               <span class="mono caption shrink-0" style="width:3.2rem;" x-text="fmtTime(log.ts)"></span>
               <button type="button" @click="jumpToFrame(log.frame_id)" class="frame-chip shrink-0" x-text="log.frame_id"></button>
@@ -803,16 +812,25 @@
             <div>
               <div class="flex items-center justify-between mb-3">
                 <h1 class="glass-h1">Event log</h1>
-                <span class="mono caption" x-text="logs.length"></span>
+                <span class="mono caption" x-text="displayLogs.length"></span>
+              </div>
+              <!-- G-13: Key events (default) / All toggle -->
+              <div class="flex items-center gap-1.5 mb-3" role="group" aria-label="Event log filter">
+                <button type="button" @click="logFilter='key'" :aria-pressed="logFilter==='key' ? 'true' : 'false'"
+                  class="caption glass-ctrl border px-3" style="min-height:44px; text-transform:none; letter-spacing:normal;"
+                  :style="logFilter==='key' ? 'color:var(--accent); border-color:var(--accent);' : 'color:var(--muted); border-color:var(--border);'">Key events</button>
+                <button type="button" @click="logFilter='all'" :aria-pressed="logFilter==='all' ? 'true' : 'false'"
+                  class="caption glass-ctrl border px-3" style="min-height:44px; text-transform:none; letter-spacing:normal;"
+                  :style="logFilter==='all' ? 'color:var(--accent); border-color:var(--accent);' : 'color:var(--muted); border-color:var(--border);'">All</button>
               </div>
               <template x-if="loading">
                 <div class="space-y-1"><template x-for="n in 6" :key="n"><div class="skeleton h-8"></div></template></div>
               </template>
-              <template x-if="!loading && logs.length === 0">
+              <template x-if="!loading && displayLogs.length === 0">
                 <p class="glass-body" style="color:var(--muted);">No log lines yet.</p>
               </template>
               <div class="space-y-1">
-                <template x-for="(log, i) in logs" :key="i">
+                <template x-for="(log, i) in displayLogs" :key="i">
                   <div class="flex gap-2 px-1 py-2 glass-ctrl hover:bg-white/[0.04]">
                     <span class="mono caption shrink-0" style="width:3.2rem;" x-text="fmtTime(log.ts)"></span>
                     <button type="button" @click="jumpToFrame(log.frame_id)" class="frame-chip shrink-0" style="min-height:28px;" x-text="log.frame_id"></button>
@@ -939,16 +957,25 @@
       <section class="glass p-4 flex-1 min-h-0 flex flex-col overflow-hidden fade-up" aria-label="Event log">
         <div class="flex items-center justify-between mb-2 shrink-0">
           <span class="caption">Event log</span>
-          <span class="mono caption" x-text="logs.length"></span>
+          <span class="mono caption" x-text="displayLogs.length"></span>
+        </div>
+        <!-- G-13: Key events (default) / All toggle -->
+        <div class="flex items-center gap-1.5 mb-2 shrink-0" role="group" aria-label="Event log filter">
+          <button type="button" @click="logFilter='key'" :aria-pressed="logFilter==='key' ? 'true' : 'false'"
+            class="caption glass-ctrl border px-2 py-1" style="text-transform:none; letter-spacing:normal;"
+            :style="logFilter==='key' ? 'color:var(--accent); border-color:var(--accent);' : 'color:var(--muted); border-color:var(--border);'">Key events</button>
+          <button type="button" @click="logFilter='all'" :aria-pressed="logFilter==='all' ? 'true' : 'false'"
+            class="caption glass-ctrl border px-2 py-1" style="text-transform:none; letter-spacing:normal;"
+            :style="logFilter==='all' ? 'color:var(--accent); border-color:var(--accent);' : 'color:var(--muted); border-color:var(--border);'">All</button>
         </div>
         <div class="overflow-y-auto flex-1 space-y-1">
           <template x-if="loading">
             <div class="space-y-1"><template x-for="n in 5" :key="n"><div class="skeleton h-6"></div></template></div>
           </template>
-          <template x-if="!loading && logs.length === 0">
+          <template x-if="!loading && displayLogs.length === 0">
             <p class="glass-body" style="color:var(--muted);">No log lines yet.</p>
           </template>
-          <template x-for="(log, i) in logs" :key="i">
+          <template x-for="(log, i) in displayLogs" :key="i">
             <div class="flex gap-2 px-1 py-1 glass-ctrl hover:bg-white/[0.04]">
               <span class="mono caption shrink-0" style="width:3.2rem;" x-text="fmtTime(log.ts)"></span>
               <button type="button" @click="jumpToFrame(log.frame_id)" class="frame-chip shrink-0" x-text="log.frame_id"></button>
@@ -968,25 +995,62 @@
         <div class="skeleton h-10"></div>
       </div>
     </template>
+    <!-- Round-3 review item 1b: the hour ruler row below used to be a plain
+         flex-column sibling of the lane rows, so whenever this demo's real
+         alert density forced a lane to stack into several collision rows
+         (see laneHeight()), the *column's* total content height (lanes +
+         ruler) exceeded this panel's fixed height budget (168/152px) and the
+         browser's flexbox shrink algorithm crushed the ruler row — whose own
+         min-content height is ~0 since its ticks are position:absolute — all
+         the way to 0px, while the lane rows (which have a descendant with an
+         explicit px height) never shrank at all. Net effect: the ruler
+         silently vanished instead of the panel ever looking "overflowed".
+         Fix: give the lanes their own `flex-1 min-h-0 overflow-y-auto`
+         scroll region (so extra collision rows scroll instead of fighting
+         the ruler for space — never hides a chip, per §4.6) and pin the
+         ruler row with `shrink-0` so it can never be crushed again. -->
     <template x-if="!loading">
-      <div class="h-full flex flex-col">
-        <template x-for="cat in ['security','safety']" :key="cat">
-          <div class="flex items-stretch" :style="'height:' + laneHeight(cat) + 'px;'">
-            <div class="caption shrink-0 flex items-center justify-end pr-2" style="width:90px;" x-text="cat"></div>
-            <div class="timeline-lane-track flex-1">
-              <template x-for="chip in laneChips(cat)" :key="chip.alert.alert_id">
-                <button type="button" class="timeline-chip mono" :class="timelineChipKindClass(chip.alert)" :style="timelineChipStyle(chip)"
-                  @click="selectAlert(chip.alert)" :title="chip.alert.message"
-                  x-text="chipText(chip.alert)"></button>
-              </template>
-            </div>
+      <div class="h-full flex flex-col overflow-hidden">
+        <!-- Round-4 review item 1b: `.lane-vscroll-track`/`.lane-vscroll-thumb`
+             are a plain-DOM, always-painted scroll affordance (app.js's
+             updateLaneVScrollThumb/refreshLaneVScrollThumbs size and
+             position the thumb, and hide the track entirely when this
+             region doesn't actually overflow) — added because no native
+             scrollbar was confirmed to paint at rest in the renderer
+             scripts/screens.py uses, so a UA-dependent scrollbar alone
+             wasn't a reliable enough cue that the Safety lane/rest of the
+             ruler exists below the fold.
+
+             Round-5 review item 1: `lane-row-cap-1024`/`lane-track-cap-1024`
+             (see glass.css) are only ever applied to the 'security' row —
+             Safety never gets them — so Security's own collision-stacking
+             can no longer eat Safety's share of this shared scroll region
+             at the 1024-1279 band specifically (see glass.css's doc
+             comment for the full why). -->
+        <div class="relative flex-1 min-h-0">
+          <div class="h-full overflow-y-auto timeline-lanes-scroll" @scroll="updateLaneVScrollThumb($event.target)">
+            <template x-for="cat in ['security','safety']" :key="cat">
+              <div class="flex items-stretch" :class="cat === 'security' ? 'lane-row-cap-1024' : ''" :style="'height:' + laneHeight(cat) + 'px;'">
+                <div class="caption shrink-0 flex items-center justify-end pr-2" style="width:90px;" x-text="cat"></div>
+                <div class="timeline-lane-track flex-1" :class="cat === 'security' ? 'lane-track-cap-1024' : ''" :style="'height:' + laneHeight(cat) + 'px;'">
+                  <template x-for="chip in laneChips(cat)" :key="chip.alert.alert_id">
+                    <button type="button" class="timeline-chip mono" :class="timelineChipKindClass(chip.alert)" :style="timelineChipStyle(chip)"
+                      @click="selectAlert(chip.alert)" :title="chip.alert.message"
+                      x-text="chipText(chip.alert)"></button>
+                  </template>
+                </div>
+              </div>
+            </template>
           </div>
-        </template>
-        <div class="flex items-stretch" style="height:20px;">
+          <div class="lane-vscroll-track" aria-hidden="true" style="display:none;">
+            <div class="lane-vscroll-thumb"></div>
+          </div>
+        </div>
+        <div class="flex items-stretch shrink-0" style="height:20px;">
           <div style="width:90px;" class="shrink-0"></div>
           <div class="flex-1 relative">
             <template x-for="tick in timelineTicks" :key="tick.pct">
-              <span class="mono caption absolute" :style="'font-size:10px; transform:translateX(-50%); left:' + tick.pct + '%;'" x-text="tick.label"></span>
+              <span class="mono caption absolute" :style="tickStyle(tick)" x-text="tick.label"></span>
             </template>
           </div>
         </div>
@@ -995,40 +1059,70 @@
   </div>
 
   <!-- ============== TABLET TIMELINE (768-1023, spec §3.4): horizontally scrollable in its own box ============== -->
-  <div id="tabletTimelineBlock" class="hidden md:block lg:hidden shrink-0 glass m-2 mt-0 p-3" style="height:140px;" aria-label="Incident timeline">
+  <div id="tabletTimelineBlock" class="hidden md:block lg:hidden shrink-0 glass m-2 mt-0 p-3 overflow-hidden" style="height:140px;" aria-label="Incident timeline">
     <template x-if="loading">
       <div class="space-y-2"><div class="skeleton h-10"></div><div class="skeleton h-10"></div></div>
     </template>
-    <template x-if="!loading">
-      <!-- Round-2 review item 4: the label column and lane tracks are plain
-           flex children of this same glass panel (no independent opaque
-           background, no position:sticky — that combination with the
-           panel's own backdrop-filter is what produced the detached black
-           box over the map). Each lane's own track scrolls horizontally on
-           its own (overflow-x:auto + scroll-snap) instead of the whole row
-           (label included) scrolling together, so chips never clip at the
-           viewport edge. -->
-      <div class="h-full flex flex-col">
-        <template x-for="cat in ['security','safety']" :key="cat">
-          <div class="flex items-stretch" :style="'height:' + laneHeight(cat, TABLET_LANE_TRACK_PX) + 'px;'">
-            <div class="caption shrink-0 flex items-center justify-end pr-2" style="width:90px;" x-text="cat"></div>
-            <div class="flex-1 min-w-0 overflow-x-auto" style="-webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory;">
-              <div class="timeline-lane-track" :style="tabletLaneTrackStyle">
-                <template x-for="chip in laneChips(cat, TABLET_LANE_TRACK_PX)" :key="chip.alert.alert_id">
-                  <button type="button" class="timeline-chip mono" :class="timelineChipKindClass(chip.alert)" :style="timelineChipStyle(chip) + 'min-height:28px; scroll-snap-align:start;'"
-                    @click="selectAlert(chip.alert)" :title="chip.alert.message"
-                    x-text="chipText(chip.alert)"></button>
-                </template>
+    <!-- Round-3 review item 1b: same fix as #bottomTimelineBlock above — pin
+         the ruler row (`shrink-0`) outside a `flex-1 min-h-0 overflow-y-auto`
+         lanes region so a lane that stacks into several collision rows
+         (common on this demo's real, densely-timestamped alert set) scrolls
+         instead of crushing the ruler to 0px height via flexbox shrink.
+         Round-3 review item 1a: each lane's own horizontal track (and the
+         ruler's own tick track) gets the shared `.tablet-lane-scroll` class
+         + a `@scroll` handler so scrolling any one of the three keeps the
+         other two in sync (spec §3.4: "the hour ruler scrolls with it") —
+         previously each had its own independent scrollLeft and could drift
+         out of alignment with the chips it's supposed to label. The
+         `.lane-edge-fade` overlays are the 24px "there's more to scroll"
+         (horizontal) affordance; `scrollTabletLanesIntoView()` (app.js,
+         called after chips render and on resize into this range) sets the
+         initial scrollLeft so the default 0 isn't a dead zone when, as in
+         this demo, most chips land in the afternoon-to-morning part of the
+         window.
+         Round-4 review item 1b: `.lane-vscroll-track`/`.lane-vscroll-thumb`
+         is the equivalent *vertical* "there's more below" affordance for
+         this block's own lanes-scroll region (see the doc comment on
+         updateLaneVScrollThumb/refreshLaneVScrollThumbs in app.js — no
+         native scrollbar was confirmed to paint at rest in the renderer
+         scripts/screens.py uses, so this is a plain always-painted DOM
+         scrollbar instead, hidden when the content doesn't overflow). -->
+      <div class="h-full flex flex-col" x-init="$nextTick(() => { scrollTabletLanesIntoView(); refreshLaneVScrollThumbs(); })">
+        <div class="relative flex-1 min-h-0">
+          <div class="h-full overflow-y-auto timeline-lanes-scroll" @scroll="updateLaneVScrollThumb($event.target)">
+            <template x-for="cat in ['security','safety']" :key="cat">
+              <div class="flex items-stretch" :style="'height:' + laneHeight(cat, TABLET_LANE_TRACK_PX) + 'px;'">
+                <div class="caption shrink-0 flex items-center justify-end pr-2" style="width:90px;" x-text="cat"></div>
+                <div class="flex-1 min-w-0 relative">
+                  <div class="tablet-lane-scroll overflow-x-auto" style="-webkit-overflow-scrolling:touch; scroll-snap-type:x mandatory; height:100%;"
+                    @scroll="syncTabletLaneScrollFrom($event.target)">
+                    <div class="timeline-lane-track" :style="tabletLaneTrackStyle + 'height:' + laneHeight(cat, TABLET_LANE_TRACK_PX) + 'px;'">
+                      <!-- G-11: same .timeline-chip + kind class as every other
+                           breakpoint, no tablet-only size override (scroll-snap-align
+                           is positioning, not a visual style, so it stays). -->
+                      <template x-for="chip in laneChips(cat, TABLET_LANE_TRACK_PX)" :key="chip.alert.alert_id">
+                        <button type="button" class="timeline-chip mono" :class="timelineChipKindClass(chip.alert)" :style="timelineChipStyle(chip) + 'scroll-snap-align:start;'"
+                          @click="selectAlert(chip.alert)" :title="chip.alert.message"
+                          x-text="chipText(chip.alert)"></button>
+                      </template>
+                    </div>
+                  </div>
+                  <div class="lane-edge-fade lane-edge-fade-left" aria-hidden="true"></div>
+                  <div class="lane-edge-fade lane-edge-fade-right" aria-hidden="true"></div>
+                </div>
               </div>
-            </div>
+            </template>
           </div>
-        </template>
-        <div class="flex items-stretch" style="height:20px;">
+          <div class="lane-vscroll-track" aria-hidden="true" style="display:none;">
+            <div class="lane-vscroll-thumb"></div>
+          </div>
+        </div>
+        <div class="flex items-stretch shrink-0" style="height:20px;">
           <div style="width:90px;" class="shrink-0"></div>
-          <div class="flex-1 min-w-0 overflow-x-auto">
+          <div class="flex-1 min-w-0 tablet-lane-scroll overflow-x-auto" @scroll="syncTabletLaneScrollFrom($event.target)">
             <div class="relative" :style="'width:' + TABLET_LANE_TRACK_PX + 'px; height:100%;'">
               <template x-for="tick in timelineTicks" :key="tick.pct">
-                <span class="mono caption absolute" :style="'font-size:10px; transform:translateX(-50%); left:' + tick.pct + '%;'" x-text="tick.label"></span>
+                <span class="mono caption absolute" :style="tickStyle(tick)" x-text="tick.label"></span>
               </template>
             </div>
           </div>
@@ -1300,9 +1394,14 @@
               <div class="mb-3">
                 <span class="caption block mb-1" x-text="cat"></span>
                 <div class="flex flex-wrap gap-1.5">
+                  <!-- G-11: exact same base .timeline-chip + kind class + color
+                       logic as the desktop/tablet lanes (chipAppearanceStyle is
+                       the one shared source for that styling) — only the
+                       position mechanism differs (flow/wrap here vs. absolute
+                       left/top there), which this layout requires. -->
                   <template x-for="chip in laneChips(cat)" :key="chip.alert.alert_id">
                     <button type="button" class="timeline-chip timeline-chip-flow mono" :class="timelineChipKindClass(chip.alert)"
-                      :style="'color:' + timelineChipColor(chip.alert) + ';' + (chip.alert.status!=='needs_review' && (chip.alert.severity==='critical'||chip.alert.severity==='high') ? ('background:'+timelineChipColor(chip.alert)+'24; border-color:'+timelineChipColor(chip.alert)+';') : '')"
+                      :style="chipAppearanceStyle(chip.alert)"
                       @click="selectAlert(chip.alert)" :title="chip.alert.message" x-text="chipText(chip.alert)"></button>
                   </template>
                 </div>

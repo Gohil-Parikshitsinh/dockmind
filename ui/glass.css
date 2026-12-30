@@ -21,6 +21,21 @@ html, body {
   height: 100%;
   background: var(--canvas);
   overflow-x: clip;
+  /* G-9: native <select> popups (and the browser's built-in form controls in
+     general) follow the OS/browser light default unless told the page is a
+     dark surface — this is the one line that fixes the open dropdown menu
+     itself (the <option> list), not just the closed control, which `option {
+     ... }` below alone cannot do in every browser. */
+  color-scheme: dark;
+}
+
+/* G-9: dark, readable native <select> dropdowns (replay/scenario pickers,
+   the Frame search object-class/zone filters) — otherwise the open menu and
+   its options default to the browser's light theme regardless of the
+   closed control's own styling. */
+option {
+  background: #151714;
+  color: #ECEDE8;
 }
 
 body {
@@ -243,7 +258,16 @@ button, a, input, textarea, select {
 .timeline-lane-track {
   position: relative;
   border-bottom: 1px solid var(--border);
-  height: 40px;
+  /* G-11: height is set per-render via an inline style bound to
+     laneHeight() (base 40px + 18px per extra collision row) so a lane that
+     stacks colliding chips actually grows to fit them — a CSS-fixed 40px
+     here would silently clip/crop any stacked second row. min-height is a
+     defensive floor only (e.g. before Alpine's first render pass). Also
+     clips horizontally so a chip's own nudge-to-stay-visible math (see
+     app.js#laneChips) always has a real edge to clip against as a backstop,
+     never the page itself. */
+  min-height: 40px;
+  overflow: hidden;
 }
 .timeline-chip {
   position: absolute;
@@ -259,6 +283,9 @@ button, a, input, textarea, select {
   background: none;
   border: 1px solid transparent;
   color: inherit;
+  /* G-11: exactly one chip style at every breakpoint/lane — no
+     breakpoint-specific size/variant is added anywhere else (see the removed
+     tablet-only inline min-height in index.html). */
 }
 .timeline-chip-plain { color: var(--muted); background: transparent; }
 .timeline-chip-filled {
@@ -346,10 +373,119 @@ button, a, input, textarea, select {
   .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
 }
 
-/* ---- bottom timeline height per breakpoint (>=1024 persistent variant) --- */
-.bottom-timeline { height: 168px; }
+/* ---- bottom timeline height per breakpoint (>=1024 persistent variant) ---
+   Round-3 review item 1b: explicit overflow:hidden caps the panel itself —
+   the actual crush-the-ruler bug lived one level in (see the doc comment on
+   #bottomTimelineBlock/#tabletTimelineBlock in index.html), but this is the
+   outer backstop the review asked for regardless. */
+.bottom-timeline { height: 168px; overflow: hidden; }
 @media (max-width: 1279px) {
-  .bottom-timeline { height: 152px; }
+  /* Round-5 review item 1: 152px was sized for this demo's row counts as
+     they stood at round 2 (Security needing only up to 3 rows here too).
+     At the narrower 1024-1279 width Security's own chip collision-stacking
+     needs a 4th row (less horizontal room per laneHeight()'s math than
+     1280+ has), and 152px had zero spare budget for that extra 18px row —
+     see the `.lane-row-cap-1024`/`.lane-track-cap-1024` rule below, which
+     caps Security back down to 3 visible rows (its own internal scroll
+     covers the rest) specifically in this band, so this 164px only needs
+     to fit *that* capped height, not Security's uncapped 4-row one: 3
+     capped Security rows (76px) + Safety's 1 row (40px) + the 20px ruler +
+     24px of panel padding = 160px, +4px spare to match. */
+  .bottom-timeline { height: 164px; }
+}
+
+/* ---- tablet (768-1023) lane scroll tracks: round-3 review item 1a ----
+   `.tablet-lane-scroll` is the shared class every one of the three
+   horizontally-scrollable tracks (security lane, safety lane, hour-ruler
+   ticks) inside #tabletTimelineBlock carries, so app.js's
+   syncTabletLaneScrollFrom()/scrollTabletLanesIntoView() can find and drive
+   all three with one querySelectorAll. The 24px edge-fade overlays are a
+   plain sibling div (not a mask-image on the scroll container itself) so
+   they never fight the container's own scrollbar/snap behaviour, and fade
+   to `var(--canvas)` — the map/timeline's own background — per the review's
+   suggested treatment, so it reads as "this chip is sliding under the
+   panel's edge", not a decorative box. */
+.tablet-lane-scroll { overflow-x: auto; }
+
+/* ---- timeline lanes vertical scroll region (round-3 review item 1b) ----
+   When this demo's real alert density forces more collision rows than the
+   panel's fixed height budget allows, the lanes scroll vertically (see the
+   doc comment on #bottomTimelineBlock/#tabletTimelineBlock in index.html)
+   rather than crushing the ruler. A plain `overflow-y:hidden` clip cuts a
+   scrolled-to-the-bottom row off mid-chip, which reads as a rendering
+   glitch rather than "scroll for more" — a soft bottom mask makes the same
+   clip look intentional, the vertical equivalent of the lane tracks' own
+   horizontal edge-fade. */
+.timeline-lanes-scroll {
+  mask-image: linear-gradient(to bottom, black calc(100% - 14px), transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black calc(100% - 14px), transparent);
+}
+.lane-edge-fade {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 24px;
+  pointer-events: none;
+  z-index: 2;
+}
+.lane-edge-fade-left { left: 0; background: linear-gradient(to right, var(--canvas), transparent); }
+.lane-edge-fade-right { right: 0; background: linear-gradient(to left, var(--canvas), transparent); }
+
+/* ---- timeline lanes vertical scroll affordance (round-4 review item 1b) ---
+   A plain, always-painted thin scrollbar (app.js's updateLaneVScrollThumb/
+   refreshLaneVScrollThumbs size and position `.lane-vscroll-thumb` and hide
+   `.lane-vscroll-track` entirely when `.timeline-lanes-scroll` doesn't
+   actually overflow) — added because no native scrollbar was confirmed to
+   paint at rest in the sandboxed renderer scripts/screens.py uses, so the
+   mask-image bottom fade above was, on its own, too subtle a cue that the
+   Safety lane/rest of the ruler exists below the fold. */
+.lane-vscroll-track {
+  position: absolute;
+  top: 2px;
+  bottom: 2px;
+  right: 2px;
+  width: 4px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 2px;
+  pointer-events: none;
+  z-index: 3;
+}
+.lane-vscroll-thumb {
+  position: absolute;
+  left: 0;
+  right: 0;
+  width: 4px;
+  min-height: 12px;
+  background: rgba(255, 255, 255, 0.45);
+  border-radius: 2px;
+}
+
+/* ---- Security lane's own row cap, 1024-1279 only (round-5 review item 1) ---
+   The round-3/round-4 fixes made the Security+Safety lanes share ONE
+   vertical scroll region (`.timeline-lanes-scroll` above) so a tall lane
+   never crushes the ruler — but that let Security's own collision-stacking
+   (laneHeight(): 40px + 18px/extra row) consume the *whole* shared region
+   and push Safety below the fold entirely, with nothing above the fold
+   hinting Safety had any content at all. At 1024-1279 this demo's real
+   data needs 4 Security rows (less horizontal room than 1280+, where only
+   3 are ever needed) — exactly the width band where this bit.
+   Fix: cap Security's own row (both the label/track flex row and the chip
+   track itself get this class — see index.html's #bottomTimelineBlock,
+   `cat === 'security'` only, never applied to Safety or to the tablet
+   variant) to 3 visible rows with its OWN overflow-y:auto, so a 4th+
+   collision row scrolls inside Security's own box instead of ever shrinking
+   Safety's. `max-height` wins over the laneHeight()-computed inline
+   `height` regardless of specificity (CSS2.1 10.7's box-height algorithm),
+   so this reliably clips/scrolls Security's row to 76px (3 rows: 40 + 2*18)
+   even though its inline style still says e.g. 94px for 4 rows — Security's
+   full content stays reachable via that scroll, it's just not forced to
+   claim Safety's space to do it. Scoped to 1024-1279 only: 1280+ never
+   needs more than 3 Security rows with this demo's data anyway, and the
+   tablet variant (#tabletTimelineBlock, 768-1023) uses its own horizontal
+   scroll-into-view fix (round-3/confirmed round-5), untouched here. */
+@media (min-width: 1024px) and (max-width: 1279.98px) {
+  .lane-row-cap-1024 { max-height: 76px; }
+  .lane-track-cap-1024 { max-height: 76px; overflow-y: auto; }
 }
 
 /* ---- map pane: full-bleed at >=768, fixed 45dvh (vh fallback) on phone --- */

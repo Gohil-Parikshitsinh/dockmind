@@ -16,10 +16,35 @@ const ZONE_DISPLAY = {
   dock: "drone dock",
 };
 
+// Every ts this app reads (Alert/Frame/TelemetryPoint/LogLine) is an ISO-8601
+// string with its own fixed UTC offset (the demo scenario is authored and
+// server-rendered — e.g. an Alert.message's own "...03:00." — in that one
+// fixed offset). `Date#toLocaleTimeString`/`setHours` etc. instead read the
+// *browser's* local timezone, which silently disagrees with that offset
+// whenever the viewer isn't in it (e.g. this sandboxed screenshot/test
+// environment defaults to UTC) — found while building G-11, where it was
+// corrupting the timeline's own hour-of-day math (every chip clamped to the
+// lane's far edge, stacked into many extra rows) because `timelineWindow`'s
+// "06:00" boundary was computed in the wrong timezone entirely. Both fmtTime
+// (every HH:MM label in the app) and timelineWindow below read the offset
+// embedded in the timestamp string itself instead, so displayed/derived
+// times are stable and correct regardless of the viewer's own timezone.
+function _isoOffsetMinutes(ts) {
+  if (typeof ts !== "string") return 0;
+  if (/Z$/.test(ts)) return 0;
+  const m = /([+-])(\d{2}):?(\d{2})$/.exec(ts);
+  if (!m) return 0;
+  const sign = m[1] === "-" ? -1 : 1;
+  return sign * (parseInt(m[2], 10) * 60 + parseInt(m[3], 10));
+}
+
 function fmtTime(ts) {
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return String(ts);
-  return d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const local = new Date(d.getTime() + _isoOffsetMinutes(ts) * 60000);
+  const hh = String(local.getUTCHours()).padStart(2, "0");
+  const mm = String(local.getUTCMinutes()).padStart(2, "0");
+  return `${hh}:${mm}`;
 }
 
 function fmtZone(zoneId) {
@@ -170,6 +195,8 @@ function dockmindApp() {
     _pulseFlag: false, // one-shot pulse on the "needs attention" count when a new critical alert arrives
     menuOpen: false, // header ☰ dropdown, < 1024 (G-4)
     layersMenuOpen: false, // mobile map-toolbar "Layers" menu, < 768 (G-4)
+    logFilter: "key", // event log toggle (G-13): "key" (default) | "all"
+    _autoSelectedOnLoad: false, // G-10: auto-select the top P1 only once, on initial load
 
     // ---- responsive chrome (G-4: tablet/phone/landscape-phone layouts) ----
     leftDrawerOpen: false, // 768-1279: left-rail slide-over, opened by the icon rail
@@ -255,8 +282,62 @@ function dockmindApp() {
     get allAlertsSorted() {
       return this.alerts.slice().sort((a, b) => new Date(b.ts) - new Date(a.ts));
     },
+    // G-12: Tracked Entities list (rail preview, full Entities screen, phone
+    // sheet Entities tab all read this one getter) shows only person +
+    // vehicle classes — fire/smoke/animal/unknown are excluded entirely here
+    // (they still surface as hazards via the Needs-attention alerts list,
+    // unrelated to this getter). Sorted by visit_count desc, then last_seen
+    // desc, so a repeat visitor (e.g. "Blue Ford F150", ×2) sorts first.
     get entitiesSorted() {
-      return this.entities.slice().sort((a, b) => new Date(b.last_seen) - new Date(a.last_seen));
+      const TRACKED_CLASSES = new Set(["person", "car", "truck", "van", "motorcycle", "bicycle"]);
+      return this.entities
+        .filter((e) => TRACKED_CLASSES.has(e.cls))
+        .slice()
+        .sort((a, b) => b.visit_count - a.visit_count || new Date(b.last_seen) - new Date(a.last_seen));
+    },
+    // -------------------------------------------------------------
+    // G-13: Event log filter — "Key events" (default) vs "All".
+    // "All" is today's existing, unfiltered behaviour (every LogLine `GET
+    // /api/logs` returned). "Key events" is a UI-only merge/filter over data
+    // already on the page (no new endpoint, no invented field):
+    //   - entity *first*-sighting lines only: `core/logger.py` already only
+    //     ever writes one LogLine per new-entity-or-new-visit boundary (never
+    //     one per frame), so the earliest log line per entity_id in `logs` IS
+    //     that entity's first sighting of the day; later lines for the same
+    //     entity_id are revisits and are dropped here.
+    //   - alert-derived lines: one per `Alert`, reusing the LogLine shape
+    //     (ts/frame_id/message) the event-log row template already expects,
+    //     sourced from the alert's own ts/evidence_frames[0]/message — never
+    //     a new field, never persisted, display-only.
+    // -------------------------------------------------------------
+    get entityFirstSightingLogs() {
+      const seen = new Set();
+      const out = [];
+      const ordered = this.logs.slice().sort((a, b) => new Date(a.ts) - new Date(b.ts));
+      for (const log of ordered) {
+        if (log.entity_id) {
+          if (seen.has(log.entity_id)) continue;
+          seen.add(log.entity_id);
+        }
+        out.push(log);
+      }
+      return out;
+    },
+    get alertDerivedLogLines() {
+      return this.alerts.map((a) => ({
+        ts: a.ts,
+        frame_id: (a.evidence_frames && a.evidence_frames[0]) || "",
+        entity_id: a.entity_id || null,
+        message: a.message,
+      }));
+    },
+    get keyEventLogs() {
+      return [...this.entityFirstSightingLogs, ...this.alertDerivedLogLines].sort(
+        (a, b) => new Date(a.ts) - new Date(b.ts)
+      );
+    },
+    get displayLogs() {
+      return this.logFilter === "all" ? this.logs : this.keyEventLogs;
     },
     // Severity diamonds: one per open/needs_review alert with a zone, per
     // DESIGN_SPEC.md round-2 review — independent of telemetry (zonePoint()
@@ -285,29 +366,61 @@ function dockmindApp() {
       if (this.search.end) fr = fr.filter((f) => new Date(f.ts) <= new Date(this.search.end));
       return fr.slice().sort((a, b) => new Date(a.ts) - new Date(b.ts));
     },
+    // G-11: fixed 24h window anchored to 06:00 on the data's own day (not a
+    // dynamic min/max of whatever timestamps happen to be loaded) — round-hour
+    // ticks at 06:00/12:00/18:00/00:00/06:00 only make sense against a window
+    // that actually starts and ends on the hour. The anchor day is whichever
+    // calendar day the earliest loaded timestamp (alert/frame/telemetry) falls
+    // on; if that timestamp is before that day's 06:00 (e.g. a 02:10 alert),
+    // the window is the *previous* day's 06:00 through this day's 06:00, so a
+    // night-patrol scenario's small-hours events still land inside it.
     get timelineWindow() {
-      const allTs = [
-        ...this.alerts.map((a) => a.ts),
-        ...this.frames.map((f) => f.ts),
-        ...this.telemetryPath.map((p) => p.ts),
-      ]
-        .map((t) => new Date(t).getTime())
-        .filter((n) => Number.isFinite(n));
-      if (!allTs.length) {
-        const now = Date.now();
-        return { start: now - 3600000, end: now };
+      const rawTs = [...this.alerts.map((a) => a.ts), ...this.frames.map((f) => f.ts), ...this.telemetryPath.map((p) => p.ts)];
+      const DAY_MS = 86400000;
+      const SIX_AM_MS = 6 * 3600000;
+      let anchorMs = Date.now();
+      let offsetMs = _isoOffsetMinutes(new Date().toISOString()) * 60000; // 0 (UTC) if no data loaded yet
+      let minMs = Infinity;
+      for (const raw of rawTs) {
+        const ms = new Date(raw).getTime();
+        if (Number.isFinite(ms) && ms < minMs) {
+          minMs = ms;
+          anchorMs = ms;
+          offsetMs = _isoOffsetMinutes(raw) * 60000;
+        }
       }
-      return { start: Math.min(...allTs), end: Math.max(...allTs) };
+      // Do the "which 06:00 boundary" arithmetic entirely in the data's own
+      // fixed offset (never the browser's local timezone — see fmtTime's doc
+      // comment above): shift the anchor instant into that offset's clock
+      // reading, find the most recent 06:00-of-day in that reading, then
+      // shift back to a real UTC instant for `start`.
+      const localAnchor = anchorMs + offsetMs;
+      const localDayStart = Math.floor((localAnchor - SIX_AM_MS) / DAY_MS) * DAY_MS + SIX_AM_MS;
+      const start = localDayStart - offsetMs;
+      const end = start + DAY_MS;
+      return { start, end };
     },
+    // Round-hour ticks at a fixed day window (G-11): 06:00/12:00/18:00/00:00/
+    // 06:00, evenly spaced over the 24h `timelineWindow` above — the labels
+    // are the literal clock hours, not derived from whatever data happens to
+    // be loaded, so they never read e.g. "06:17".
     get timelineTicks() {
-      const { start, end } = this.timelineWindow;
-      const n = 4;
-      const ticks = [];
-      for (let i = 0; i <= n; i++) {
-        const t = start + ((end - start) * i) / n;
-        ticks.push({ pct: (i / n) * 100, label: fmtTime(new Date(t).toISOString()) });
-      }
-      return ticks;
+      return [
+        { pct: 0, label: "06:00" },
+        { pct: 25, label: "12:00" },
+        { pct: 50, label: "18:00" },
+        { pct: 75, label: "00:00" },
+        { pct: 100, label: "06:00" },
+      ];
+    },
+    // Keeps a tick's own label from clipping at the lane's left/right edge
+    // (the same "never clip" principle G-11 requires for chips): the first
+    // tick (0%) anchors its left edge to the track's left edge instead of
+    // centering on it, the last tick (100%) anchors its right edge to the
+    // track's right edge, and every tick in between stays centered.
+    tickStyle(tick) {
+      const align = tick.pct === 0 ? "translateX(0)" : tick.pct === 100 ? "translateX(-100%)" : "translateX(-50%)";
+      return `font-size:10px; transform:${align}; left:${tick.pct}%;`;
     },
 
     fmtTime,
@@ -347,8 +460,29 @@ function dockmindApp() {
       }
       this.loading = false;
 
+      // G-10: auto-select the top open P1 (critical before high, newest
+      // first — same ordering as needsAttentionP1) on initial load only, so
+      // the detail panel shows its full detail immediately instead of
+      // "Select an alert to see details". `_autoSelectedOnLoad` makes this a
+      // one-time thing even if init() runs again later (retryHealth() calls
+      // init() after recovering from an unreachable backend) — and it never
+      // overrides a selection the operator already made by then. Sets
+      // `selection` directly rather than calling `selectAlert()`, so it does
+      // not also force-open a tablet/phone drawer or sheet on a plain page
+      // load — the operator can still click any alert/entity afterward to
+      // change the selection normally, same as any other click.
+      if (!this._autoSelectedOnLoad) {
+        this._autoSelectedOnLoad = true;
+        if (this.selection.kind === null) {
+          const topP1 = this.needsAttentionP1[0];
+          if (topP1) this.selection = { kind: "alert", id: topP1.alert_id };
+        }
+      }
+
       this.$nextTick(() => {
         this.initMap();
+        this.scrollTabletLanesIntoView();
+        this.refreshLaneVScrollThumbs();
       });
 
       // The Metrics tab's canvases sit inside an `x-show="activeTab !==
@@ -375,6 +509,12 @@ function dockmindApp() {
 
       window.addEventListener("resize", () => {
         if (this.map) this.map.invalidateSize();
+        // Round-3 review item 1a: re-run the tablet lane scroll-into-view
+        // fix on resize into/within 768-1023 — e.g. rotating a tablet or
+        // resizing a window across the breakpoint — since the function
+        // itself is a no-op outside that range.
+        this.scrollTabletLanesIntoView();
+        this.refreshLaneVScrollThumbs();
       });
       window.addEventListener("orientationchange", () => this._invalidateMapSizeSoon());
 
@@ -661,10 +801,65 @@ function dockmindApp() {
           .addTo(this.layers.zones);
       });
 
-      // Dashed drone path for the whole window.
+      // Recently-visited-zone marks (round-4 review item 2b — replaces the
+      // literal connect-the-dots polyline tried in rounds 1-3).
+      //
+      // Round-3's contrast fix (dark casing line underneath, brighter line on
+      // top) made the path visible, but round-4 confirmed what rounds 1 and 2
+      // already predicted: `ZONE_CENTROIDS` packs every zone within ~50-80m
+      // of its neighbours, so a literal 20-26 point polyline with this demo's
+      // repetitive patrol (lots of revisits to the same handful of zones)
+      // reads as a dense illegible tangle/web radiating from the drone
+      // marker, not a path an operator can follow at a glance. Per the
+      // review's own suggested fallback (now asked for twice): stop
+      // connecting points as one line and instead mark each *distinct*
+      // visited zone centroid once, sized/faded by how recently it was last
+      // visited — this stays legible regardless of how many times the same
+      // few zones repeat, and still reads as "here's where the drone's been"
+      // rather than a literal, unreadable flight track.
+      //
+      // `visited` keeps the *last* index telemetryPath has for each zone_id
+      // (telemetryPath is chronological), so ranking zones by that index
+      // ranks them by recency of last visit. The dark-casing-then-bright-
+      // stroke contrast technique from round 3 is kept (it's still what
+      // makes these marks legible over a bright tile), applied per ring
+      // instead of per polyline segment. Drawn oldest-to-newest so the
+      // most-recent (biggest, brightest, most important) ring ends up
+      // painted on top of any older ring it happens to overlap.
       const path = this.telemetryPath.map((p) => [p.lat, p.lon]);
-      if (path.length > 1) {
-        L.polyline(path, { color: "#ECEDE8", weight: 2, opacity: 0.45, dashArray: "4 6" }).addTo(this.layers.path);
+      if (this.telemetryPath.length) {
+        const lastIndexByZone = {};
+        this.telemetryPath.forEach((p, i) => {
+          lastIndexByZone[p.zone_id] = i;
+        });
+        const zonesByRecency = Object.keys(lastIndexByZone).sort(
+          (a, b) => lastIndexByZone[b] - lastIndexByZone[a]
+        );
+        const n = zonesByRecency.length;
+        zonesByRecency
+          .map((zoneId, rank) => ({ zoneId, rank }))
+          .reverse() // oldest first: paints the most-recent ring last (on top)
+          .forEach(({ zoneId, rank }) => {
+            const pt = this.zonePoint(zoneId);
+            if (!pt) return;
+            const recency = n > 1 ? rank / (n - 1) : 0; // 0 = most recent, 1 = oldest
+            const radius = 14 - recency * 7; // 14px (most recent) down to 7px (oldest)
+            const opacity = 0.9 - recency * 0.65; // 0.9 down to 0.25
+            L.circleMarker([pt.lat, pt.lon], {
+              radius: radius + 1.5,
+              color: "rgba(0,0,0,.55)",
+              weight: 3,
+              fill: false,
+              opacity: 1,
+            }).addTo(this.layers.path);
+            L.circleMarker([pt.lat, pt.lon], {
+              radius,
+              color: "#ECEDE8",
+              weight: 2,
+              fill: false,
+              opacity,
+            }).addTo(this.layers.path);
+          });
       }
 
       // Severity diamonds at every open/needs_review alert's zone.
@@ -850,7 +1045,10 @@ function dockmindApp() {
     // pixels, not just raw timestamp-percent, and actually stop chips with
     // long rendered text from overlapping (spec §4.6: "never hide a chip").
     get laneTrackWidthPx() {
-      return Math.max(200, (typeof window !== "undefined" ? window.innerWidth : 1280) - 90 - 32);
+      // #bottomTimelineBlock consumes 16px (m-2 left+right) + 24px (p-3
+      // left+right) of chrome before its own content starts, then the 90px
+      // label column — 130px total before the track itself begins.
+      return Math.max(200, (typeof window !== "undefined" ? window.innerWidth : 1280) - 130);
     },
     // Fixed virtual width for the 768-1023 horizontally-scrollable timeline
     // variant (spec §3.4) — collision math below MUST use the exact same
@@ -861,6 +1059,11 @@ function dockmindApp() {
     get tabletLaneTrackStyle() {
       return `width:${this.TABLET_LANE_TRACK_PX}px;`;
     },
+    // G-11: positions are computed in real pixels (not left-% + transform)
+    // so a chip near either edge of the lane can be *nudged* inward to stay
+    // fully visible, rather than letting translateX(-50%) push half of it
+    // past the track's own edge. `leftPx` is each chip's clamped center;
+    // collision/stacking math (below) also reasons in the same px units.
     laneChips(category, trackPxOverride) {
       const items = this.alerts
         .filter((a) => a.category === category)
@@ -869,18 +1072,150 @@ function dockmindApp() {
       const trackPx = trackPxOverride || this.laneTrackWidthPx;
       const placed = [];
       return items.map((a) => {
-        const pct = this.timelinePos(a.ts);
-        const widthPx = Math.min(200, 16 + this.chipText(a).length * 6.2);
-        const widthPct = (widthPx / trackPx) * 100;
+        // Calibrated against the real rendered box (JetBrains Mono 11px,
+        // 2px/6px chip padding, 1px border): measured width = 14 + 7.0px per
+        // character, exactly, across a range of real chip label lengths —
+        // the previous 16 + 6.2px/char estimate under-measured by enough
+        // that the clamp below let several chips' real right edge overshoot
+        // the track and get clipped by `.timeline-lane-track`'s overflow.
+        const widthPx = Math.min(200, 14 + this.chipText(a).length * 7.0);
+        const half = widthPx / 2;
+        const centerPx = (this.timelinePos(a.ts) / 100) * trackPx;
+        // Never clip at the lane's left/right edge (G-11): clamp the chip's
+        // own center so its full rendered width stays inside [0, trackPx].
+        const leftPx = Math.max(half, Math.min(trackPx - half, centerPx));
         let row = 0;
-        while (placed.some((p) => p.row === row && Math.abs(p.pct - pct) < widthPct)) row++;
-        placed.push({ pct, row });
-        return { alert: a, pct, row };
+        while (placed.some((p) => p.row === row && Math.abs(p.leftPx - leftPx) < p.half + half)) row++;
+        placed.push({ leftPx, half, row });
+        return { alert: a, leftPx, row };
       });
     },
+    // Lane grows by one 18px row per extra colliding row (G-11: "never hide a
+    // chip") — base 40px always, regardless of breakpoint, so the lane's own
+    // box (not the page) is what grows to fit stacked chips.
     laneHeight(category, trackPxOverride) {
       const rows = this.laneChips(category, trackPxOverride).reduce((m, c) => Math.max(m, c.row), 0);
       return 40 + rows * 18;
+    },
+    // -------------------------------------------------------------
+    // Round-3 review item 1a — tablet (768-1023) timeline lane scroll.
+    // The three horizontally-scrollable tracks inside #tabletTimelineBlock
+    // (security lane, safety lane, hour-ruler ticks) are each their own
+    // `overflow-x:auto` box (so a single lane's own scroll-snap works
+    // independently of the others), but spec §3.4 says "the hour ruler
+    // scrolls with it" — so keep them in sync with one shared scrollLeft
+    // instead of three independently-scrolling boxes that can drift apart.
+    // -------------------------------------------------------------
+    syncTabletLaneScrollFrom(sourceEl) {
+      const block = document.getElementById("tabletTimelineBlock");
+      if (!block) return;
+      const left = sourceEl.scrollLeft;
+      block.querySelectorAll(".tablet-lane-scroll").forEach((el) => {
+        if (el !== sourceEl) el.scrollLeft = left;
+      });
+    },
+    // Round-4 review item 1a: round-2's fix centered on the chronologically
+    // *earliest* chip in the window, which on this demo's real data is a
+    // lone daytime low-severity "14:05 Repeat" revisit sitting by itself —
+    // centering there pushed the entire night-time P1/P2 incident cluster
+    // (00:08 Loitering, 02:10 Restricted, 04:20 Perimeter, etc. — the stuff
+    // that actually matters) off-screen. Pick the target by severity first,
+    // timestamp second instead: a lane's earliest *open P1* (severity
+    // critical/high, status open — DESIGN_SPEC.md §4.4's "P1"), falling back
+    // to its earliest open *P2* (status needs_review), falling back to the
+    // earliest chip only if the lane has neither — so a lane with any live
+    // incident defaults to showing it, not whatever happens to be
+    // chronologically first.
+    priorityTimelineChip(chips) {
+      if (!chips.length) return null;
+      // `chips` is already chronological (laneChips sorts by ts before
+      // mapping), so the first `.find()` match is also the earliest one.
+      const p1 = chips.find(
+        (c) => c.alert.status === "open" && (c.alert.severity === "critical" || c.alert.severity === "high")
+      );
+      if (p1) return p1;
+      const p2 = chips.find((c) => c.alert.status === "needs_review");
+      if (p2) return p2;
+      return chips[0];
+    },
+    // The default scrollLeft:0 is a dead zone on this demo day — nearly
+    // every chip's timestamp sits from the afternoon onward in the
+    // 06:00->06:00 window, so leaving the browser default of 0 shows zero
+    // (or one sliced-off) chips with no cue there's more to scroll to.
+    // Each lane picks its own priorityTimelineChip() target (Security and
+    // Safety can genuinely differ — on this demo's real data, Security's
+    // earliest open P1 is 00:08 Loitering and Safety's is the 20:10 low-
+    // battery alert, several hours apart). The hour ruler and both lanes
+    // share one synchronized scrollLeft (spec §3.4: "the hour ruler scrolls
+    // with it", see syncTabletLaneScrollFrom above), so a single lane's
+    // target can't be centered in isolation — instead this scrolls to the
+    // *midpoint* of the two lanes' own targets (not just the leftmost one,
+    // which would risk leaving the other lane's priority incident off the
+    // opposite edge): with this demo's real spacing that puts both lanes'
+    // P1s, plus most of the rest of the night cluster, inside the same
+    // 768-1023 viewport without any further scrolling. Called once chips
+    // exist in the DOM (nextTick after loading flips to false / the tablet
+    // block's own x-init) and again on any resize that lands in the
+    // 768-1023 range, the only range where #tabletTimelineBlock renders at
+    // all.
+    scrollTabletLanesIntoView() {
+      if (window.innerWidth < 768 || window.innerWidth >= 1024) return;
+      const block = document.getElementById("tabletTimelineBlock");
+      if (!block) return;
+      const tracks = Array.from(block.querySelectorAll(".tablet-lane-scroll"));
+      if (!tracks.length) return;
+      const targets = ["security", "safety"]
+        .map((cat) => this.priorityTimelineChip(this.laneChips(cat, this.TABLET_LANE_TRACK_PX)))
+        .filter(Boolean);
+      if (!targets.length) return; // no chips at all — nothing to bring into view
+      const targetLeftPx = targets.reduce((sum, t) => sum + t.leftPx, 0) / targets.length;
+      const trackClientWidth = tracks[0].clientWidth;
+      if (!trackClientWidth) return; // block is display:none at this width (not this breakpoint)
+      const scrollLeft = Math.max(0, targetLeftPx - trackClientWidth / 2);
+      tracks.forEach((t) => {
+        t.scrollLeft = scrollLeft;
+      });
+    },
+    // Round-4 review item 1b: the timeline lanes' own vertical scroll region
+    // (`.timeline-lanes-scroll`, shared by #bottomTimelineBlock and
+    // #tabletTimelineBlock) really is scrollable when this demo's real
+    // alert density pushes it past its height budget — confirmed with real
+    // `scrollHeight`/`clientHeight` measurements, not just reasoning about
+    // the CSS — but the review found zero on-screen cue that it's
+    // scrollable at all: no native scrollbar paints at rest in the
+    // sandboxed, GPU-less headless renderer `scripts/screens.py` runs in
+    // (same family of compositor quirk already documented on
+    // `mountMapOverlays`), and the existing bottom mask-image fade is too
+    // subtle to read as "there's a whole lane below" on its own. This draws
+    // a plain, always-painted (not browser-UA-dependent) thin scrollbar: a
+    // `.lane-vscroll-track` + `.lane-vscroll-thumb` pair of absolutely
+    // positioned `<div>`s (markup in index.html, sized/positioned here),
+    // hidden entirely when the content doesn't actually overflow.
+    updateLaneVScrollThumb(scrollEl) {
+      if (!scrollEl) return;
+      const wrap = scrollEl.parentElement;
+      const track = wrap && wrap.querySelector(":scope > .lane-vscroll-track");
+      const thumb = track && track.querySelector(".lane-vscroll-thumb");
+      if (!track || !thumb) return;
+      const overflow = scrollEl.scrollHeight - scrollEl.clientHeight;
+      if (overflow <= 1) {
+        track.style.display = "none";
+        return;
+      }
+      track.style.display = "block";
+      const heightPct = Math.max(12, (scrollEl.clientHeight / scrollEl.scrollHeight) * 100);
+      const topPct = (scrollEl.scrollTop / overflow) * (100 - heightPct);
+      thumb.style.height = `${heightPct}%`;
+      thumb.style.top = `${topPct}%`;
+    },
+    // Re-measures every `.timeline-lanes-scroll` currently in the DOM (both
+    // the >=1024 persistent bar and the 768-1023 block exist in the DOM at
+    // once — only one is actually laid out/non-zero-height at a given
+    // breakpoint, and a zero-height one is harmless to measure, it just
+    // reports no overflow). Called once chips exist after load and again on
+    // every window resize (lane heights/viewport budget both change then).
+    refreshLaneVScrollThumbs() {
+      document.querySelectorAll(".timeline-lanes-scroll").forEach((el) => this.updateLaneVScrollThumb(el));
     },
     timelineChipColor(alert) {
       return (
@@ -893,13 +1228,21 @@ function dockmindApp() {
       if (alert.severity === "critical" || alert.severity === "high") return "timeline-chip timeline-chip-filled";
       return "timeline-chip timeline-chip-plain";
     },
-    timelineChipStyle(chip) {
-      const color = this.timelineChipColor(chip.alert);
-      const base = `left:${chip.pct}%; top:${2 + chip.row * 18}px; color:${color};`;
-      if (chip.alert.status !== "needs_review" && (chip.alert.severity === "critical" || chip.alert.severity === "high")) {
-        return `${base} background:${color}24; border-color:${color};`;
+    // Color/fill/border only (no position) — the single shared source for a
+    // chip's look (G-11: "exact same chip style" everywhere), reused as-is by
+    // the absolutely-positioned desktop/tablet lanes (timelineChipStyle below
+    // adds position on top of this) and directly by the phone sheet's
+    // flow-layout Timeline tab (index.html), which has no position to add.
+    chipAppearanceStyle(alert) {
+      const color = this.timelineChipColor(alert);
+      if (alert.status !== "needs_review" && (alert.severity === "critical" || alert.severity === "high")) {
+        return `color:${color}; background:${color}24; border-color:${color};`;
       }
-      return base;
+      return `color:${color};`;
+    },
+    timelineChipStyle(chip) {
+      const pos = `left:${chip.leftPx}px; transform:translateX(-50%); top:${2 + chip.row * 18}px;`;
+      return `${pos} ${this.chipAppearanceStyle(chip.alert)}`;
     },
 
     // -------------------------------------------------------------

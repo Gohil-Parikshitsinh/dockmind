@@ -320,6 +320,71 @@ def capture_error_state(browser, base_url: str, width: int, height: int, out_pat
     return result
 
 
+def capture_needs_attention_p2(browser, base_url: str, width: int, height: int, out_path: Path) -> dict:
+    """Round-3 review item 4 (carried over from round 2): every P1/P2 row in
+    the standard 13 screenshots happens to be a P1 (this demo seeds 5 open
+    P1s before either of its 2 `needs_review` P2s in the same rail list), so
+    P2's dashed-chip + Confirm/Dismiss row styling has gone two rounds
+    unconfirmed by a screenshot. Rather than touching the standard 13 (which
+    would trade away the P1-first-glance confirmation those already
+    provide), scroll just the Needs-attention list down to its P2 rows for
+    one extra, clearly-named capture — same low-risk pattern as
+    capture_frames_screen above."""
+    context = browser.new_context(viewport={"width": width, "height": height})
+    page, console_errors = _new_page_with_listeners(context)
+    result = {"width": width, "height": height, "console_errors": [], "error": None}
+    try:
+        page.goto(base_url + "/", wait_until="load", timeout=30000)
+        page.wait_for_timeout(1000)
+        # §3.1-§3.3 duplicate this same markup (persistent rail / slide-over
+        # drawer / phone sheet) so more than one `section[aria-label="Needs
+        # attention"] .overflow-y-auto` exists in the DOM at once — only one
+        # is actually laid out (non-zero clientHeight) at a given viewport,
+        # so pick that one rather than assuming DOM order.
+        page.evaluate(
+            """
+            () => {
+              const candidates = document.querySelectorAll('section[aria-label="Needs attention"] .overflow-y-auto');
+              for (const el of candidates) {
+                if (el.clientHeight > 0) { el.scrollTop = el.scrollHeight; break; }
+              }
+            }
+            """
+        )
+        page.wait_for_timeout(300)
+        page.screenshot(path=str(out_path))
+    except Exception as e:  # noqa: BLE001
+        result["error"] = str(e)
+    finally:
+        result["console_errors"] = list(console_errors)
+        context.close()
+    return result
+
+
+def capture_frames_screen(browser, base_url: str, width: int, height: int, out_path: Path) -> dict:
+    """Round-3 review item 3 (G-9): none of the standard 13 screenshots land on
+    the Frames screen, so its filter row's native `<select>`s (object class,
+    zone) — where G-9's dark `color-scheme`/`option` styling actually lives —
+    had never been directly captured for a reviewer to confirm by eye. A
+    plain click on the header's real "Frames" nav tab (same as an operator
+    would do), not a new endpoint or any app.js change."""
+    context = browser.new_context(viewport={"width": width, "height": height})
+    page, console_errors = _new_page_with_listeners(context)
+    result = {"width": width, "height": height, "console_errors": [], "error": None}
+    try:
+        page.goto(base_url + "/", wait_until="load", timeout=30000)
+        page.wait_for_timeout(1000)
+        page.get_by_role("tab", name="Frames").click()
+        page.wait_for_timeout(500)
+        page.screenshot(path=str(out_path))
+    except Exception as e:  # noqa: BLE001
+        result["error"] = str(e)
+    finally:
+        result["console_errors"] = list(console_errors)
+        context.close()
+    return result
+
+
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
@@ -338,6 +403,7 @@ def main() -> int:
     viewport_results = []
     empty_results = []
     error_results = []
+    frames_results = []
     try:
         with sync_playwright() as pw:
             browser = _launch_browser(pw)
@@ -355,6 +421,17 @@ def main() -> int:
                     out_path = SCREENS_DIR / f"error-{width}x{height}.png"
                     print(f"Capturing API-error state {width}x{height} -> {out_path}")
                     error_results.append(capture_error_state(browser, base_url, width, height, out_path))
+
+                # Round-3 review item 3 (G-9): one capture of the Frames
+                # screen so its native <select> dark styling is in the
+                # standard screenshot set for a reviewer to confirm by eye.
+                frames_out = SCREENS_DIR / "frames-1440x900.png"
+                print(f"Capturing Frames screen 1440x900 -> {frames_out}")
+                frames_results.append(capture_frames_screen(browser, base_url, 1440, 900, frames_out))
+
+                p2_out = SCREENS_DIR / "needs-attention-p2-1440x900.png"
+                print(f"Capturing Needs-attention P2 rows 1440x900 -> {p2_out}")
+                frames_results.append(capture_needs_attention_p2(browser, base_url, 1440, 900, p2_out))
             finally:
                 browser.close()
     finally:
@@ -393,6 +470,7 @@ def main() -> int:
     _report("viewport", viewport_results)
     _report("empty", empty_results)
     _report("error-state", error_results)
+    _report("frames", frames_results)
 
     print("-" * 72)
     print("Horizontal overflow: " + (", ".join(overflow_widths) if overflow_widths else "none"))

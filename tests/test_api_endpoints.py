@@ -17,8 +17,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.main import app
-from data.index import init_db, write_alert
-from shared.models import Alert, AlertStatus, Severity
+from data.index import init_db, write_alert, write_telemetry
+from shared.models import Alert, AlertStatus, Severity, TelemetryPoint
 
 
 @pytest.fixture
@@ -209,6 +209,92 @@ def test_get_logs(client):
     assert isinstance(logs, list)
     assert len(logs) > 0
     assert "message" in logs[0]
+
+
+def _insert_telemetry_points(db_path: str) -> list[TelemetryPoint]:
+    """Write two `TelemetryPoint` rows directly via `data.index.write_telemetry()`
+    (through a second connection to the same WAL-mode db_path), newest-first in
+    insertion order, so the endpoint's `ORDER BY ts` is actually exercised
+    rather than coincidentally matching insertion order."""
+    points = [
+        TelemetryPoint(
+            telemetry_id="T-900002",
+            mission_id="M-TEST",
+            ts="2026-12-28T12:05:00+05:30",
+            lat=12.9716,
+            lon=77.5946,
+            alt_m=42.0,
+            heading_deg=90.0,
+            battery_pct=55.0,
+            zone_id="main_gate",
+            mode="patrol",
+        ),
+        TelemetryPoint(
+            telemetry_id="T-900001",
+            mission_id="M-TEST",
+            ts="2026-12-28T12:00:00+05:30",
+            lat=12.9711,
+            lon=77.5947,
+            alt_m=40.0,
+            heading_deg=45.0,
+            battery_pct=60.0,
+            zone_id="storage",
+            mode="investigate",
+        ),
+    ]
+    conn = init_db(db_path)
+    for tp in points:
+        assert write_telemetry(conn, tp)
+    conn.close()
+    return points
+
+
+# ---------------------------------------------------------------------------
+# GET /api/telemetry -- G-8, approved backend exception
+# ---------------------------------------------------------------------------
+def test_get_telemetry_seeded_by_startup(client):
+    """The day1 scenario seeded at startup already writes telemetry rows, so a
+    plain GET with no params returns real, non-empty, TelemetryPoint-shaped
+    data without needing any extra fixture."""
+    c, _ = client
+    resp = c.get("/api/telemetry")
+    assert resp.status_code == 200
+    rows = resp.json()
+    assert isinstance(rows, list)
+    assert len(rows) > 0
+    expected_keys = {
+        "telemetry_id", "mission_id", "ts", "lat", "lon", "alt_m", "heading_deg", "battery_pct", "zone_id", "mode",
+    }
+    assert set(rows[0].keys()) == expected_keys
+
+
+def test_get_telemetry_ordered_by_ts_ascending(client):
+    c, db_path = client
+    _insert_telemetry_points(db_path)
+    resp = c.get("/api/telemetry")
+    assert resp.status_code == 200
+    rows = resp.json()
+    by_id = {r["telemetry_id"]: r for r in rows}
+    assert "T-900001" in by_id and "T-900002" in by_id
+    # T-900001 (ts 12:00) must come before T-900002 (ts 12:05) despite being
+    # inserted second, proving the endpoint orders by ts, not insertion order.
+    idx1 = next(i for i, r in enumerate(rows) if r["telemetry_id"] == "T-900001")
+    idx2 = next(i for i, r in enumerate(rows) if r["telemetry_id"] == "T-900002")
+    assert idx1 < idx2
+    all_ts = [r["ts"] for r in rows]
+    assert all_ts == sorted(all_ts)
+
+
+def test_get_telemetry_filters_by_start_end(client):
+    c, db_path = client
+    _insert_telemetry_points(db_path)
+    resp = c.get(
+        "/api/telemetry",
+        params={"start": "2026-12-28T12:04:00+05:30", "end": "2026-12-28T12:06:00+05:30"},
+    )
+    assert resp.status_code == 200
+    rows = resp.json()
+    assert [r["telemetry_id"] for r in rows] == ["T-900002"]
 
 
 # ---------------------------------------------------------------------------
