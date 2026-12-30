@@ -587,7 +587,7 @@ button, a, input, textarea, select {
   header { height: 44px !important; }
   header .glass-h2, header p.caption:not(.mono) { display: none !important; }
   nav[role="tablist"], #leftIconRail, #tabletTimelineBlock, #bottomTimelineBlock, #mapAskBar,
-  #headerReplayBtn, #headerClock {
+  #headerReplayBtn, #headerClock, #aiSummaryStrip {
     display: none !important;
   }
   #centerMapWrap.map-pane { flex: none !important; width: 55% !important; height: 100% !important; }
