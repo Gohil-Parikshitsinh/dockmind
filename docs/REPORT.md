@@ -141,9 +141,9 @@ These are real outputs from the deployed app on the demo day.
 
 **Dashboard:** a satellite map of the site with zones, alert pins and the drone’s position; a “needs attention” list with Confirm and Dismiss for review items; the selected alert’s evidence, explanation and recommendation; and a 24-hour timeline split into security and safety lanes. It works on screens from 360 px phones to 1920 px monitors.
 
-&#91;SCREENSHOT: dashboard on desktop\]
+![Dockmind dashboard on desktop](report/dashboard_desktop.png)
 
-&#91;SCREENSHOT: dashboard on a phone\]
+<img src="report/dashboard_phone.png" alt="Dockmind dashboard on a phone" width="300">
 
 ## Scalability, privacy and safety
 
