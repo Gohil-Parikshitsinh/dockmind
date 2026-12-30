@@ -20,6 +20,7 @@ shape) is caught and treated as that provider failing, falling through to the ne
 """
 from __future__ import annotations
 
+import logging
 import os
 from dataclasses import dataclass
 from typing import Callable, Literal
@@ -42,6 +43,30 @@ class LLMResult:
     text: str
     source: Literal["live", "cached", "fallback"]
     provider: str | None = None
+
+
+LAST_ERRORS: dict[str, str] = {}
+
+
+def _record_error(provider: str, exc: Exception) -> None:
+    """Keep the latest failure per provider (keys redacted) for /api/llm/status and the logs."""
+    msg = f"{type(exc).__name__}: {exc}"
+    for env in ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY"):
+        val = os.environ.get(env)
+        if val:
+            msg = msg.replace(val, "***")
+    LAST_ERRORS[provider] = msg[:300]
+    logging.getLogger("dockmind.llm").warning("LLM provider %s failed: %s", provider, LAST_ERRORS[provider])
+
+
+def llm_status() -> dict:
+    """Non-secret diagnostics: mode, model, which keys are set, last error per provider."""
+    return {
+        "mode": os.environ.get("DOCKMIND_LLM_MODE", "offline"),
+        "gemini_model": os.environ.get("GEMINI_MODEL", "gemini-3.8-flash"),
+        "keys_set": {k: bool(os.environ.get(k)) for k in ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY")},
+        "last_errors": dict(LAST_ERRORS),
+    }
 
 
 def _gemini(system: str | None, prompt: str, json_schema: dict | None) -> str:
@@ -158,7 +183,8 @@ def complete(
     for name, call in _PROVIDER_CHAIN:
         try:
             text = call(system, prompt, json_schema)
-        except Exception:
+        except Exception as exc:  # record why, with API keys redacted, then try the next provider
+            _record_error(name, exc)
             continue
         if not text:
             continue

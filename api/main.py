@@ -60,9 +60,18 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="dockmind", lifespan=lifespan)
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health():
+    # HEAD is accepted too: uptime monitors (e.g. UptimeRobot) probe with HEAD, which otherwise
+    # fell through to the "/" static mount and returned 404.
     return {"ok": True}
+
+
+@app.get("/health/llm")
+def llm_status_endpoint():
+    """Non-secret LLM diagnostics (mode, model, keys present, last provider error, keys redacted)."""
+    from agent.llm import llm_status
+    return llm_status()
 
 
 # Registered before the "/" static mount (same ordering rule as /health, see
