@@ -6,9 +6,11 @@ security/safety alerts from explainable YAML rules, answers natural-language que
 evidence, and serves it all through a live dashboard. Built for the FlytBase Agentic AI Engineer
 hiring assignment.
 
-**Live demo:** `[DEPLOY LINK PLACEHOLDER — to be filled in after Render/HF Spaces deploy]`
+**Live demo:** https://dockmind-atgr.onrender.com/ (free plan: the first visit may take ~1 minute to wake up)
 
-**Screenshot:** `[SCREENSHOT PLACEHOLDER — dashboard overview panel]`
+**Report:** [docs/REPORT.md](docs/REPORT.md) · [PDF](docs/report/Dockmind_Report.pdf)
+
+**API docs:** https://dockmind-atgr.onrender.com/docs
 
 ## Run it locally
 
