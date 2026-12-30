@@ -49,9 +49,12 @@ def _gemini(system: str | None, prompt: str, json_schema: dict | None) -> str:
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("GEMINI_API_KEY not set")
+    # Model is configurable: Google retires Gemini model names over time (gemini-1.5-flash is gone),
+    # so read GEMINI_MODEL and default to a current Flash model.
+    model = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip() or "gemini-3.8-flash"
     url = (
         "https://generativelanguage.googleapis.com/v1beta/models/"
-        f"gemini-1.5-flash:generateContent?key={key}"
+        f"{model}:generateContent?key={key}"
     )
     body: dict = {"contents": [{"role": "user", "parts": [{"text": prompt}]}]}
     if system:
@@ -60,7 +63,12 @@ def _gemini(system: str | None, prompt: str, json_schema: dict | None) -> str:
         resp = client.post(url, json=body)
         resp.raise_for_status()
         data = resp.json()
-    return data["candidates"][0]["content"]["parts"][0]["text"]
+    parts = data["candidates"][0]["content"]["parts"]
+    # Newer models may return thought parts first; keep only the answer text.
+    text = "".join(p.get("text", "") for p in parts if not p.get("thought"))
+    if not text.strip():
+        raise RuntimeError("Gemini returned no text")
+    return text
 
 
 def _groq(system: str | None, prompt: str, json_schema: dict | None) -> str:

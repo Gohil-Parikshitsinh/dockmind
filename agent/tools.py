@@ -166,7 +166,9 @@ def get_summary(conn: sqlite3.Connection, start: str | None = None, end: str | N
     try:
         from agent.summary import one_sentence_summary
 
-        return one_sentence_summary(conn, start=start, end=end)
+        import os
+        live = os.environ.get("DOCKMIND_LLM_MODE", "offline").strip().lower() == "live"
+        return one_sentence_summary(conn, start=start, end=end, use_llm=live)
     except Exception:
         logger.exception("get_summary: failed to compute summary (start=%r end=%r)", start, end)
         return {"text": "summary unavailable", "source": "error"}
