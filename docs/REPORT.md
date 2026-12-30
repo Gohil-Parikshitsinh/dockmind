@@ -12,7 +12,7 @@ Dockmind turns a docked drone’s patrol into a security analyst that remembers 
 | --- | --- |
 | Live app | [dockmind-atgr.onrender.com](https://dockmind-atgr.onrender.com/) |
 | API docs | [dockmind-atgr.onrender.com/docs](https://dockmind-atgr.onrender.com/docs) |
-| Video walkthrough | \[ADD VIDEO LINK\] |
+| Video walkthrough | [youtu.be/6d2DePjcbgk](https://youtu.be/6d2DePjcbgk) |
 | Code | [github.com/Gohil-Parikshitsinh/dockmind](https://github.com/Gohil-Parikshitsinh/dockmind) |
 
 The app runs on Render’s free plan, so the first visit after a quiet spell can take about a minute to wake up.

@@ -12,6 +12,8 @@ hiring assignment.
 
 **API docs:** https://dockmind-atgr.onrender.com/docs
 
+**Video walkthrough:** https://youtu.be/6d2DePjcbgk
+
 ## Run it locally
 
 ```bash
