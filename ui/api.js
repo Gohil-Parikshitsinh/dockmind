@@ -367,20 +367,33 @@ async function getMetrics() {
 }
 
 // ---------------------------------------------------------------------------
-// GET /api/telemetry (not in the §4 table as a standalone path today; this
-// dashboard needs the day's drone path for the Leaflet map, so in MOCK mode we
-// serve it from telemetry_path.json. In real mode we fall back to reading it
-// off indexed frames' telemetry_id via /api/frames, since there is no frozen
-// telemetry-list endpoint yet — this is a UI convenience, not a schema change.
-// Known limitation (documented in the handoff): still returns `[]` in real
-// mode today, since there is no endpoint that resolves a telemetry_id to a
-// lat/lon/alt/battery reading either; the Map panel shows a friendly
-// "not available" note instead of a blank/broken map when this is empty.)
+// GET /api/telemetry?start=&end= — G-8, approved backend exception (see
+// docs/ui_glass/TRACKER.md). MOCK mode still serves telemetry_path.json
+// unchanged (never touched by this change). Real mode now calls the real,
+// read-only `GET /api/telemetry` route added to `api/routes.py` for this
+// round, which returns `TelemetryPoint[]` ordered by `ts` — this is what
+// drives the Drone Status panel (battery/altitude/heading/zone/mode) and the
+// map's dashed drone path + live marker once a live/real backend has
+// telemetry rows. Hand-rolled (not `_getJSONGraceful`) because that helper's
+// `{...fallback}` object-spread would turn an array fallback into a plain
+// object on failure (breaking every `.map()`/array call site here) — on any
+// non-ok response, network error, or a response that isn't actually a JSON
+// array, this resolves to a real `[]` instead, so the Map/Drone-status panels
+// degrade to their existing "not available" empty states exactly as before.
 // ---------------------------------------------------------------------------
-async function getTelemetryPath() {
+async function getTelemetryPath({ start, end } = {}) {
   if (await _isMockActive()) return _loadMock("telemetry_path");
-  // Best-effort real-mode fallback: no dedicated endpoint exists yet.
-  return [];
+  const params = new URLSearchParams();
+  if (start) params.set("start", start);
+  if (end) params.set("end", end);
+  try {
+    const res = await fetch(`${API_BASE}/api/telemetry?${params.toString()}`);
+    if (!res.ok) return [];
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch (e) {
+    return [];
+  }
 }
 
 // GET /health

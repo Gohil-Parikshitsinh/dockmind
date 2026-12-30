@@ -228,6 +228,48 @@ def get_logs(conn=Depends(get_conn)):
 
 
 # ---------------------------------------------------------------------------
+# GET /api/telemetry?start=&end= -- G-8, approved backend exception (read-only,
+# additive-only; see docs/ui_glass/TRACKER.md). Returns `TelemetryPoint[]` from
+# the existing `telemetry` table, ordered by `ts` ascending, same optional
+# `start`/`end` inclusive-range param style as GET /api/frames.
+# ---------------------------------------------------------------------------
+@router.get("/telemetry")
+def get_telemetry(start: str | None = None, end: str | None = None, conn=Depends(get_conn)):
+    """GET /api/telemetry?start=&end= -> `TelemetryPoint[]`.
+
+    `data/index.py` has `write_telemetry()` (P3-era ingest) but no read/list
+    helper for this table -- only frames/alerts/entities/logs have one. Rather
+    than add a new persistence-layer function to a module owned by `sde-core`,
+    this reads the request-scoped connection directly with plain SQL, the same
+    pattern `_get_alert_by_id()` above already uses for a table with no
+    existing read helper. Every column returned is exactly one of
+    `TelemetryPoint`'s own fields (`shared/models.py`, unchanged) -- no field
+    is invented and no new table/column is added. Never raises -- returns `[]`
+    on any query error, matching `data.index.list_logs()`'s own never-raise
+    contract.
+    """
+    try:
+        sql = (
+            "SELECT telemetry_id, mission_id, ts, lat, lon, alt_m, heading_deg, battery_pct, zone_id, mode "
+            "FROM telemetry WHERE 1=1"
+        )
+        params: list = []
+        if start:
+            sql += " AND ts >= ?"
+            params.append(start)
+        if end:
+            sql += " AND ts <= ?"
+            params.append(end)
+        sql += " ORDER BY ts"
+        cur = conn.execute(sql, params)
+        cols = ["telemetry_id", "mission_id", "ts", "lat", "lon", "alt_m", "heading_deg", "battery_pct", "zone_id", "mode"]
+        return [dict(zip(cols, row)) for row in cur.fetchall()]
+    except Exception:
+        logger.exception("get_telemetry: query failed (start=%r end=%r)", start, end)
+        return []
+
+
+# ---------------------------------------------------------------------------
 # GET /api/summary
 # ---------------------------------------------------------------------------
 @router.get("/summary")
