@@ -247,7 +247,7 @@ function dockmindApp() {
     // ---- replay / live stream ----
     stream: null,
     replayActive: false,
-    replaySpeed: 60,
+    replaySpeed: 1800,
 
     charts: { severity: null, ablation: null },
 
